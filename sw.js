@@ -1,6 +1,7 @@
 /* TotoMusic service worker — app shell + audio offline com Range */
-const SHELL='toto-shell-v1';
+const SHELL='toto-shell-v2';
 const AUDIO='toto-audio-v1';
+const ARTC='toto-art-v1';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 
 self.addEventListener('install',e=>{
@@ -10,7 +11,7 @@ self.addEventListener('install',e=>{
 self.addEventListener('activate',e=>{
   e.waitUntil(
     caches.keys()
-      .then(k=>Promise.all(k.filter(n=>n!==SHELL&&n!==AUDIO).map(n=>caches.delete(n))))
+      .then(k=>Promise.all(k.filter(n=>n!==SHELL&&n!==AUDIO&&n!==ARTC).map(n=>caches.delete(n))))
       .then(()=>self.clients.claim())
   );
 });
@@ -66,7 +67,21 @@ self.addEventListener('fetch',e=>{
   // listagem do Drive e qualquer outra API: sempre rede
   if(u.origin!==self.location.origin)return;
 
-  // app shell: cache primeiro, atualiza por trás
+  // a página em si: rede primeiro (pra atualização chegar na hora), cache como reserva
+  if(req.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('.html')){
+    e.respondWith((async()=>{
+      const cache=await caches.open(SHELL);
+      try{
+        const r=await fetch(req);
+        if(r&&r.ok)cache.put(req,r.clone());
+        return r;
+      }catch(err){
+        return (await cache.match(req,{ignoreSearch:true}))||(await cache.match('./index.html'))||new Response('offline',{status:503});
+      }
+    })());
+    return;
+  }
+  // resto (ícones, manifest): cache primeiro, atualiza por trás
   e.respondWith((async()=>{
     const cache=await caches.open(SHELL);
     const hit=await cache.match(req,{ignoreSearch:true});
