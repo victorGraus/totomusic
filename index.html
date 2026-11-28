@@ -285,7 +285,8 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 3</b> <span style="color:var(--tx3)">— capas pela pasta do Drive</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 4</b> <span style="color:var(--tx3)">— capas pela pasta do Drive</span></p>
+  <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
   <input class="fld" id="fFolder" placeholder="1AbC…" autocomplete="off" autocorrect="off" spellcheck="false">
@@ -514,14 +515,21 @@ async function webArt(t){
     return big;
   }catch(e){return null}
 }
+let avisouCapa=false;
 async function imgPasta(t){
   if(!t.img||!cfg.key)return null;
   try{
     const r=await fetch(API+'/'+t.img+'?alt=media&key='+encodeURIComponent(cfg.key));
-    if(!r.ok)return null;
+    if(!r.ok){
+      if(!avisouCapa){avisouCapa=true;toast('Capa encontrada mas o Drive recusou (erro '+r.status+')',4000)}
+      return null;
+    }
     const b=await r.blob();
     return b.size?b:null;
-  }catch(e){return null}
+  }catch(e){
+    if(!avisouCapa){avisouCapa=true;toast('Capa encontrada mas o download falhou',4000)}
+    return null;
+  }
 }
 async function getArt(t){
   if(!cfg.art&&!t.img)return null;
@@ -941,6 +949,8 @@ async function undownload(t,btn){
 /* ---------- UI ---------- */
 const open=el=>$(el).classList.add('up'), shut=el=>$(el).classList.remove('up');
 function openCfg(){
+  const comImg=tracks.filter(t=>t.img).length;
+  $('#diag').innerHTML='<b style="color:var(--tx)">'+tracks.length+'</b> música'+(tracks.length===1?'':'s')+' na lista · <b style="color:'+(comImg?'#3ddc84':'#ff6b6b')+'">'+comImg+'</b> com imagem na pasta do Drive'+(comImg?'':'<br>Se você já pôs a imagem lá, toque em ⟳ para reler a pasta.');
   $('#fFolder').value=cfg.folder;$('#fKey').value=cfg.key;
   $('#tRec').classList.toggle('on',!!cfg.rec);$('#tArt').classList.toggle('on',!!cfg.art);
   open('#cfg');
