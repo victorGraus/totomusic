@@ -304,7 +304,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 5</b> <span style="color:var(--tx3)">— álbuns com capa, estilo Spotify</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 6</b> <span style="color:var(--tx3)">— artistas, nomes limpos e álbuns detectados</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -411,6 +411,19 @@ let offline=new Set(store.get('offline',[]));
 let lists=store.get('lists',[]);
 let primeiroSync=true;
 const noArt=new Set(store.get('noart',[]));
+let meta=store.get('meta',{});
+let metaTimer=null;
+function salvaMeta(){clearTimeout(metaTimer);metaTimer=setTimeout(()=>store.set('meta',meta),1200)}
+const albumDe=t=>(meta[t.id]&&meta[t.id].al)||t.album;
+const artistaDe=t=>t.artist||(meta[t.id]&&meta[t.id].ar)||'';
+function normaliza(x){return (x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+function pareceMesma(a,b){
+  const A=new Set(normaliza(a).split(' ').filter(w=>w.length>2));
+  const B=new Set(normaliza(b).split(' ').filter(w=>w.length>2));
+  if(!A.size||!B.size)return false;
+  let n=0;A.forEach(w=>{if(B.has(w))n++});
+  return n/Math.min(A.size,B.size)>=0.6;
+}
 let st={i:-1,playing:false,shuf:store.get('shuf',false),rep:store.get('rep',0),queue:[],filter:'all',q:''};
 const artMem=new Map();
 const artPend=new Map();
@@ -421,11 +434,30 @@ function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('up');c
 function fmt(s){if(!isFinite(s)||s<0)s=0;const m=Math.floor(s/60),x=Math.floor(s%60);return m+':'+(x<10?'0':'')+x}
 function hue(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
 function grad(s){const h=hue(s);return'linear-gradient(135deg,hsl('+h+',62%,48%),hsl('+((h+58)%360)+',66%,36%))'}
+const LIXO=/\s*[\(\[]\s*(?:official[^\)\]]*|lyric[s]?[^\)\]]*|letra[^\)\]]*|audio|hd|4k|full\s*hd|v[ií]deo\s*oficial[^\)\]]*|clipe\s*oficial[^\)\]]*|videoclipe\s*oficial[^\)\]]*|music\s*video|visualizer|explicit|hq|remaster(?:ed)?(?:\s*\d{4})?)\s*[\)\]]/gi;
+function limpaNome(n){
+  let b=n.replace(/\.[^.]+$/,'');
+  b=b.replace(/\((?:MP3|M4A|WAV|FLAC|OGG)[_ ]?\d+K\)/gi,'');   // (MP3_160K)
+  b=b.replace(/_\d+$/,'');                                      // cópia _1
+  b=b.replace(/\s__\s|__/g,' / ');
+  b=b.replace(/\s_\s/g,' | ');                                  // canal do YouTube
+  b=b.replace(/([A-Za-zÀ-ÿ])_(?=[A-Za-zÀ-ÿ])/g,"$1'");          // Don_t -> Don't, Rag_n_Bone -> Rag'n'Bone
+  b=b.replace(/_(?=\s)/g,':');                                  // pilots_ Heathens -> pilots: Heathens
+  b=b.replace(/_/g,' ');
+  b=b.replace(LIXO,'');
+  b=b.replace(/\s+(HD|4K|HQ)\s*$/i,'');
+  b=b.replace(/\s*\|\s*[A-ZÀ-Ý0-9][A-ZÀ-Ý0-9 .'&]{1,18}$/,'');  // canal: "| NERD HITS"
+  b=b.replace(/[\(\[]\s*[\)\]]/g,'');
+  b=b.replace(/\s{2,}/g,' ').replace(/[\s\-–,:;|'"]+$/,'').trim();
+  return b||n;
+}
 function parseName(n){
-  let b=n.replace(/\.[^.]+$/,'').replace(/_/g,' ').trim();
+  let b=limpaNome(n);
   b=b.replace(/^\s*\d{1,3}\s*[-–.)]\s*/,'');
   const p=b.split(/\s+[-–]\s+/);
   if(p.length>=2){const a=p.shift().trim();return{title:p.join(' - ').trim()||b,artist:a}}
+  const c=b.match(/^([^():–\-|]{2,30}):\s+(.+)$/);              // "artista: música"
+  if(c)return{title:c[2].trim(),artist:c[1].trim()};
   return{title:b,artist:''};
 }
 function folderId(v){
@@ -479,7 +511,10 @@ async function sync(quiet){
     tracks=out;store.set('tracks',tracks);
     if(primeiroSync){
       primeiroSync=false;
-      if(st.filter==='all'&&tracks.some(t=>t.album!=='Raiz'))st.filter='albums';
+      if(st.filter==='all'){
+        if(artistasDaBiblioteca().filter(a=>a.nome!==SEMART).length>2)st.filter='artists';
+        else if(tracks.some(t=>t.album!=='Raiz'))st.filter='albums';
+      }
     }
     render();
     if(!quiet){
@@ -512,9 +547,9 @@ const ART='toto-art-v1';
 let artQ=[],artRun=0;
 function artQueue(fn){return new Promise(res=>{artQ.push({fn,res});pumpArt()})}
 function pumpArt(){
-  while(artRun<2&&artQ.length){
+  while(artRun<1&&artQ.length){
     const job=artQ.shift();artRun++;
-    Promise.resolve().then(job.fn).then(job.res,()=>job.res(null)).then(()=>{artRun--;setTimeout(pumpArt,140)});
+    Promise.resolve().then(job.fn).then(job.res,()=>job.res(null)).then(()=>{artRun--;setTimeout(pumpArt,900)});
   }
 }
 async function id3Blob(t){
@@ -526,14 +561,24 @@ async function id3Blob(t){
     return pic?new Blob([pic.data],{type:pic.mime}):null;
   }catch(e){return null}
 }
+let pausaWeb=0;
 async function webArt(t){
   const term=((t.artist?t.artist+' ':'')+t.title).trim();
   if(term.length<3)return null;
+  if(Date.now()<pausaWeb)return null;
   try{
     const r=await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=1&term='+encodeURIComponent(term));
+    if(r.status===403||r.status===429){pausaWeb=Date.now()+60000;return null}
     if(!r.ok)return null;
     const j=await r.json();
-    const a=j.results&&j.results[0]&&j.results[0].artworkUrl100;
+    const res=j.results&&j.results[0];
+    if(res&&pareceMesma(res.trackName,t.title)){
+      const novo={};
+      if(res.collectionName)novo.al=res.collectionName;
+      if(res.artistName)novo.ar=res.artistName;
+      if(novo.al||novo.ar){meta[t.id]=Object.assign(meta[t.id]||{},novo);salvaMeta();agendaRender()}
+    }
+    const a=res&&res.artworkUrl100;
     if(!a)return null;
     const big=a.replace(/\/\d+x\d+bb\./,'/600x600bb.');
     try{const im=await fetch(big);if(im.ok)return await im.blob()}catch(e){}
@@ -601,6 +646,11 @@ function getArt(t){
   return p;
 }
 function paintArt(el,u){if(!el||!u)return;el.textContent='';const im=new Image();im.src=u;el.appendChild(im)}
+let renderPend=null;
+function agendaRender(){
+  clearTimeout(renderPend);
+  renderPend=setTimeout(()=>{if(cur())paint();else render()},700);
+}
 function aquecerCapas(){
   const els=document.querySelectorAll('#list [data-tid]');
   for(let i=0;i<els.length&&i<14;i++){
@@ -645,11 +695,16 @@ function readID3(b){
 
 /* ---------- render ---------- */
 function curAlbum(){return st.filter.startsWith('alb:')?st.filter.slice(4):null}
-function albunsDaBiblioteca(){
+function curArtista(){return st.filter.startsWith('art:')?st.filter.slice(4):null}
+function agrupaPor(fn){
   const m=new Map();
-  tracks.forEach(t=>{if(!m.has(t.album))m.set(t.album,[]);m.get(t.album).push(t)});
-  return [...m.entries()].map(([nome,ts])=>({nome,ts}));
+  tracks.forEach(t=>{const k=fn(t);if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(t)});
+  return [...m.entries()].map(([nome,ts])=>({nome,ts})).sort((a,b)=>b.ts.length-a.ts.length||a.nome.localeCompare(b.nome,'pt'));
 }
+const albunsDaBiblioteca=()=>agrupaPor(albumDe);
+const SEMART='Sem artista no nome';
+const artistasDaBiblioteca=()=>agrupaPor(t=>artistaDe(t)||SEMART)
+  .sort((a,b)=>(a.nome===SEMART?1:0)-(b.nome===SEMART?1:0));
 const nomeAlbum=n=>n==='Raiz'?'Pasta principal':n;
 const capaDoAlbum=ts=>ts.find(t=>t.img)||ts[0];
 function curList(){
@@ -666,10 +721,11 @@ function visible(){
     const by=new Map(tracks.map(t=>[t.id,t]));
     return pl.ids.map(id=>by.get(id)).filter(t=>t&&match(t));
   }
-  const alb=curAlbum();
+  const alb=curAlbum(),ar=curArtista();
   return tracks.filter(t=>{
     if(st.filter==='off'&&!offline.has(t.id))return false;
-    if(alb&&t.album!==alb)return false;
+    if(alb&&albumDe(t)!==alb)return false;
+    if(ar&&(artistaDe(t)||SEMART)!==ar)return false;
     return match(t);
   });
 }
@@ -700,9 +756,9 @@ function artBox(t,cls){
 function render(){
   const list=$('#list');
   if(artObs){artObs.disconnect();artObs=null}
-  const albums=[...new Set(tracks.map(t=>t.album))];
+  const albums=[...new Set(tracks.map(albumDe))];
   const ch=$('#chips');
-  const chipAtivo=st.filter.startsWith('alb:')?'albums':st.filter;
+  const chipAtivo=st.filter.startsWith('alb:')?'albums':(st.filter.startsWith('art:')?'artists':st.filter);
   const key=albums.length+'|'+chipAtivo+'|'+offline.size+'|'+lists.map(l=>l.id+l.name+l.ids.length).join(',');
   if(ch.dataset.n!==key){
     ch.dataset.n=key;
@@ -715,7 +771,8 @@ function render(){
       ch.appendChild(b);
     };
     mk('Todas','all');
-    if(albums.some(a=>a!=='Raiz'))mk('Álbuns','albums');
+    if(artistasDaBiblioteca().filter(a=>a.nome!==SEMART).length>1)mk('Artistas','artists');
+    if(albums.length>1||albums.some(a=>a!=='Raiz'))mk('Álbuns','albums');
     if(offline.size)mk('Offline ('+offline.size+')','off');
     lists.forEach(l=>mk(l.name,'pl:'+l.id,'pl'));
     mk('+ Playlist','+new','pl');
@@ -728,16 +785,17 @@ function render(){
     list.querySelector('.empty').appendChild(b);
     return;
   }
-  // grade de álbuns
-  if(st.filter==='albums'&&!st.q){
+  // grade de álbuns ou de artistas
+  if((st.filter==='albums'||st.filter==='artists')&&!st.q){
+    const ehArt=st.filter==='artists';
     list.innerHTML='';
     const g=document.createElement('div');g.className='grid';
-    albunsDaBiblioteca().forEach(a=>{
+    (ehArt?artistasDaBiblioteca():albunsDaBiblioteca()).forEach(a=>{
       const c=document.createElement('div');c.className='acard';
       c.appendChild(artBox(capaDoAlbum(a.ts),'cv'));
       const n=document.createElement('div');n.className='an';n.textContent=nomeAlbum(a.nome);c.appendChild(n);
       const q=document.createElement('div');q.className='ac';q.textContent=a.ts.length+(a.ts.length===1?' música':' músicas');c.appendChild(q);
-      c.onclick=()=>{st.filter='alb:'+a.nome;render();list.scrollTop=0};
+      c.onclick=()=>{st.filter=(ehArt?'art:':'alb:')+a.nome;render();list.scrollTop=0};
       g.appendChild(c);
     });
     list.appendChild(g);
@@ -756,12 +814,12 @@ function render(){
   let lastAlbum=null;
   const frag=document.createDocumentFragment();
   if(pl)frag.appendChild(plBar(pl,v.length));
-  const alb=curAlbum();
-  if(alb&&!st.q)frag.appendChild(albumHero(alb,v));
+  const alb=curAlbum()||curArtista();
+  if(alb&&!st.q)frag.appendChild(albumHero(alb,v,curArtista()?'artists':'albums'));
   v.forEach(t=>{
-    if(!pl&&!alb&&st.filter==='all'&&!st.q&&t.album!==lastAlbum&&albums.length>1){
-      lastAlbum=t.album;
-      const h=document.createElement('div');h.className='hd';h.textContent=t.album==='Raiz'?'Pasta principal':t.album;frag.appendChild(h);
+    if(!pl&&!alb&&st.filter==='all'&&!st.q&&albumDe(t)!==lastAlbum&&albums.length>1){
+      lastAlbum=albumDe(t);
+      const h=document.createElement('div');h.className='hd';h.textContent=nomeAlbum(lastAlbum);frag.appendChild(h);
     }
     const row=document.createElement('div');
     row.className='row'+(cur()&&cur().id===t.id?' on':'');
@@ -773,8 +831,9 @@ function render(){
     const m=document.createElement('div');m.className='meta';
     m.innerHTML='<div class="nm"></div><div class="sub"></div>';
     m.querySelector('.nm').textContent=t.title;
-    const mostraAlbum=t.album!=='Raiz'&&!alb&&t.album!==t.artist;
-    m.querySelector('.sub').textContent=[t.artist,mostraAlbum?t.album:''].filter(Boolean).join(' · ')||t.name;
+    const ar=artistaDe(t),al=albumDe(t);
+    const mostraAlbum=al!=='Raiz'&&!alb&&al!==ar;
+    m.querySelector('.sub').textContent=[ar,mostraAlbum?al:''].filter(Boolean).join(' · ')||limpaNome(t.name);
     row.appendChild(m);
     const d=document.createElement('button');
     d.className='dl'+(offline.has(t.id)?' ok':'');
@@ -792,18 +851,18 @@ function render(){
   aquecerCapas();
 }
 
-function albumHero(nome,faixas){
+function albumHero(nome,faixas,voltarPara){
   const wrap=document.createElement('div');
   const back=document.createElement('div');back.className='backb';
-  back.innerHTML=IC.dn+'<span>Álbuns</span>';
-  back.onclick=()=>{st.filter='albums';render()};
+  back.innerHTML=IC.dn+'<span>'+(voltarPara==='artists'?'Artistas':'Álbuns')+'</span>';
+  back.onclick=()=>{st.filter=voltarPara||'albums';render()};
   wrap.appendChild(back);
   const h=document.createElement('div');h.className='hero';
   h.appendChild(artBox(capaDoAlbum(faixas),'cv'));
   const t=document.createElement('h3');t.textContent=nomeAlbum(nome);h.appendChild(t);
   const sm=document.createElement('small');
-  const art=[...new Set(faixas.map(f=>f.artist).filter(Boolean))];
-  sm.textContent=(art.length===1?art[0]+' · ':'')+faixas.length+(faixas.length===1?' música':' músicas');
+  const art=[...new Set(faixas.map(artistaDe).filter(Boolean))];
+  sm.textContent=(art.length===1&&art[0]!==nome?art[0]+' · ':'')+faixas.length+(faixas.length===1?' música':' músicas');
   h.appendChild(sm);
   const b=document.createElement('div');b.className='btns';
   const sh=document.createElement('button');sh.innerHTML=IC.shuffle;
@@ -984,11 +1043,12 @@ function paint(){
   $('#bRep').innerHTML=st.rep===2?IC.rep1:IC.rep;
   $('#bShuf').innerHTML=IC.shuffle;
   if(!t)return;
+  const arT=artistaDe(t),alT=albumDe(t);
   $('#barNm').textContent=t.title;
-  $('#barSub').textContent=t.artist||t.album;
+  $('#barSub').textContent=arT||nomeAlbum(alT);
   $('#sNm').textContent=t.title;
-  $('#sSub').textContent=[t.artist,t.album!=='Raiz'?t.album:''].filter(Boolean).join(' · ')||'TotoMusic';
-  $('#sFrom').textContent=t.album==='Raiz'?'tocando agora':t.album;
+  $('#sSub').textContent=[arT,alT!=='Raiz'&&alT!==arT?alT:''].filter(Boolean).join(' · ')||'TotoMusic';
+  $('#sFrom').textContent=alT==='Raiz'?'tocando agora':nomeAlbum(alT);
   $('#sDl').innerHTML=offline.has(t.id)?IC.check:IC.down;
   const ba=$('#barArt'),bg=$('#bigArt');
   ba.style.background=bg.style.background=grad(t.album+t.title);
@@ -1004,7 +1064,7 @@ function paint(){
   if('mediaSession'in navigator){
     try{
       navigator.mediaSession.metadata=new MediaMetadata({
-        title:t.title,artist:t.artist||'TotoMusic',album:t.album==='Raiz'?'TotoMusic':t.album
+        title:t.title,artist:arT||'TotoMusic',album:alT==='Raiz'?'TotoMusic':nomeAlbum(alT)
       });
       navigator.mediaSession.playbackState=st.playing?'playing':'paused';
     }catch(e){}
