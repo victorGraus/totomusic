@@ -20,7 +20,7 @@
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
   --bar:72px;
 }
-html,body{margin:0;height:100%;overflow:hidden}
+html,body{margin:0;height:100%;overflow:hidden;overflow-x:hidden;overscroll-behavior:none;width:100%;max-width:100%;position:fixed;inset:0}
 body{
   background:var(--bg); color:var(--tx);
   font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
@@ -51,7 +51,7 @@ header{
 }
 .search input{flex:1;background:none;border:0;outline:none;color:var(--tx);font-size:15px;min-width:0}
 .search input::placeholder{color:var(--tx3)}
-.chips{display:flex;gap:7px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips{display:flex;gap:7px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
 .chip{
   flex:0 0 auto;padding:6px 12px;border-radius:20px;font-size:13px;
@@ -60,8 +60,8 @@ header{
 .chip.on{background:var(--tx);color:#0a0a0d;border-color:var(--tx);font-weight:600}
 
 /* ---------- lista ---------- */
-main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px calc(var(--bar) + var(--safe-b) + 24px)}
-.row{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:12px}
+main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior-y:contain;padding:6px 10px calc(var(--bar) + var(--safe-b) + 24px)}
+.row{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:12px;max-width:100%;overflow:hidden}
 .row:active{background:var(--card)}
 .row.on .nm{color:var(--ac)}
 .art{
@@ -75,7 +75,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px ca
 .dl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:var(--tx3);flex:0 0 auto}
 .dl.ok{color:#3ddc84}
 .dl.busy{color:var(--ac)}
-.hd{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--tx3);padding:16px 8px 6px;font-weight:700}
+.hd{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--tx3);padding:16px 8px 6px;font-weight:700}
 .eq{display:flex;gap:2px;align-items:flex-end;height:14px}
 .eq i{width:3px;background:#fff;border-radius:2px;animation:eq .9s ease-in-out infinite}
 .eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
@@ -158,14 +158,15 @@ code{background:var(--card);padding:1px 5px;border-radius:5px;font-size:12px;col
 .empty{text-align:center;padding:70px 24px;color:var(--tx3)}
 .empty .ic{font-size:44px;margin-bottom:12px;opacity:.5}
 /* ---------- álbuns ---------- */
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;padding:14px 6px 4px}
-.acard .cv{width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;display:grid;place-items:center;
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px;padding:14px 6px 4px;width:100%;max-width:100%}
+.acard{min-width:0;max-width:100%;overflow:hidden}
+.acard .cv{width:100%;max-width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;display:grid;place-items:center;
   font-size:34px;font-weight:800;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.4)}
 .acard .cv img{width:100%;height:100%;object-fit:cover;display:block}
-.acard .an{font-size:14px;font-weight:600;margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.acard .ac{font-size:12px;color:var(--tx3);margin-top:1px}
+.acard .an{font-size:14px;font-weight:600;margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
+.acard .ac{font-size:12px;color:var(--tx3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acard:active{opacity:.6}
-.hero{display:flex;flex-direction:column;align-items:center;padding:4px 6px 10px;text-align:center}
+.hero{display:flex;flex-direction:column;align-items:center;padding:4px 6px 10px;text-align:center;max-width:100%;overflow:hidden}
 .hero .cv{width:min(56vw,230px);aspect-ratio:1;border-radius:14px;overflow:hidden;display:grid;place-items:center;
   font-size:56px;font-weight:800;color:#fff;box-shadow:0 20px 44px rgba(0,0,0,.55)}
 .hero .cv img{width:100%;height:100%;object-fit:cover;display:block}
@@ -177,7 +178,7 @@ code{background:var(--card);padding:1px 5px;border-radius:5px;font-size:12px;col
 .backb{display:flex;align-items:center;gap:7px;color:var(--tx2);font-size:14px;padding:10px 6px 2px;font-weight:600}
 .backb svg{width:15px;height:15px;transform:rotate(90deg)}
 /* ---------- faixa de instalação ---------- */
-.inst{display:none;align-items:center;gap:11px;margin-top:11px;padding:11px 12px;border-radius:14px;
+.inst{display:none;align-items:center;gap:11px;max-width:100%;overflow:hidden;margin-top:11px;padding:11px 12px;border-radius:14px;
   background:linear-gradient(135deg,rgba(124,92,255,.18),rgba(255,77,141,.14));border:1px solid #352a5e}
 .inst.on{display:flex}
 .inst .ic{width:34px;height:34px;border-radius:10px;flex:0 0 auto;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;font-size:16px;color:#fff}
@@ -217,6 +218,7 @@ code{background:var(--card);padding:1px 5px;border-radius:5px;font-size:12px;col
 .modal .no{background:var(--card);border:1px solid var(--line);color:var(--tx2)}
 .plbar{display:flex;align-items:center;gap:9px;padding:12px 6px 6px}
 .plbar .t{flex:1;min-width:0}
+.plbar{max-width:100%;overflow:hidden}
 .plbar .t b{display:block;font-size:18px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plbar .t small{color:var(--tx3);font-size:12px}
 .plbar button{width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:16px;flex:0 0 auto}
@@ -304,7 +306,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 6</b> <span style="color:var(--tx3)">— artistas, nomes limpos e álbuns detectados</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 7</b> <span style="color:var(--tx3)">— gêneros e grade travada</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -416,6 +418,7 @@ let metaTimer=null;
 function salvaMeta(){clearTimeout(metaTimer);metaTimer=setTimeout(()=>store.set('meta',meta),1200)}
 const albumDe=t=>(meta[t.id]&&meta[t.id].al)||t.album;
 const artistaDe=t=>t.artist||(meta[t.id]&&meta[t.id].ar)||'';
+const generoDe=t=>(meta[t.id]&&meta[t.id].g)||'';
 function normaliza(x){return (x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
 function pareceMesma(a,b){
   const A=new Set(normaliza(a).split(' ').filter(w=>w.length>2));
@@ -567,7 +570,7 @@ async function webArt(t){
   if(term.length<3)return null;
   if(Date.now()<pausaWeb)return null;
   try{
-    const r=await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=1&term='+encodeURIComponent(term));
+    const r=await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=1&country=BR&lang=pt_br&term='+encodeURIComponent(term));
     if(r.status===403||r.status===429){pausaWeb=Date.now()+60000;return null}
     if(!r.ok)return null;
     const j=await r.json();
@@ -576,6 +579,7 @@ async function webArt(t){
       const novo={};
       if(res.collectionName)novo.al=res.collectionName;
       if(res.artistName)novo.ar=res.artistName;
+      if(res.primaryGenreName)novo.g=res.primaryGenreName;
       if(novo.al||novo.ar){meta[t.id]=Object.assign(meta[t.id]||{},novo);salvaMeta();agendaRender()}
     }
     const a=res&&res.artworkUrl100;
@@ -696,12 +700,14 @@ function readID3(b){
 /* ---------- render ---------- */
 function curAlbum(){return st.filter.startsWith('alb:')?st.filter.slice(4):null}
 function curArtista(){return st.filter.startsWith('art:')?st.filter.slice(4):null}
+function curGenero(){return st.filter.startsWith('gen:')?st.filter.slice(4):null}
 function agrupaPor(fn){
   const m=new Map();
   tracks.forEach(t=>{const k=fn(t);if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(t)});
   return [...m.entries()].map(([nome,ts])=>({nome,ts})).sort((a,b)=>b.ts.length-a.ts.length||a.nome.localeCompare(b.nome,'pt'));
 }
 const albunsDaBiblioteca=()=>agrupaPor(albumDe);
+const generosDaBiblioteca=()=>agrupaPor(generoDe);
 const SEMART='Sem artista no nome';
 const artistasDaBiblioteca=()=>agrupaPor(t=>artistaDe(t)||SEMART)
   .sort((a,b)=>(a.nome===SEMART?1:0)-(b.nome===SEMART?1:0));
@@ -721,11 +727,12 @@ function visible(){
     const by=new Map(tracks.map(t=>[t.id,t]));
     return pl.ids.map(id=>by.get(id)).filter(t=>t&&match(t));
   }
-  const alb=curAlbum(),ar=curArtista();
+  const alb=curAlbum(),ar=curArtista(),ge=curGenero();
   return tracks.filter(t=>{
     if(st.filter==='off'&&!offline.has(t.id))return false;
     if(alb&&albumDe(t)!==alb)return false;
     if(ar&&(artistaDe(t)||SEMART)!==ar)return false;
+    if(ge&&generoDe(t)!==ge)return false;
     return match(t);
   });
 }
@@ -758,7 +765,7 @@ function render(){
   if(artObs){artObs.disconnect();artObs=null}
   const albums=[...new Set(tracks.map(albumDe))];
   const ch=$('#chips');
-  const chipAtivo=st.filter.startsWith('alb:')?'albums':(st.filter.startsWith('art:')?'artists':st.filter);
+  const chipAtivo=st.filter.startsWith('alb:')?'albums':(st.filter.startsWith('art:')?'artists':(st.filter.startsWith('gen:')?'genres':st.filter));
   const key=albums.length+'|'+chipAtivo+'|'+offline.size+'|'+lists.map(l=>l.id+l.name+l.ids.length).join(',');
   if(ch.dataset.n!==key){
     ch.dataset.n=key;
@@ -772,6 +779,7 @@ function render(){
     };
     mk('Todas','all');
     if(artistasDaBiblioteca().filter(a=>a.nome!==SEMART).length>1)mk('Artistas','artists');
+    if(generosDaBiblioteca().length>1)mk('Gêneros','genres');
     if(albums.length>1||albums.some(a=>a!=='Raiz'))mk('Álbuns','albums');
     if(offline.size)mk('Offline ('+offline.size+')','off');
     lists.forEach(l=>mk(l.name,'pl:'+l.id,'pl'));
@@ -786,16 +794,17 @@ function render(){
     return;
   }
   // grade de álbuns ou de artistas
-  if((st.filter==='albums'||st.filter==='artists')&&!st.q){
-    const ehArt=st.filter==='artists';
+  if((st.filter==='albums'||st.filter==='artists'||st.filter==='genres')&&!st.q){
+    const modo=st.filter;
+    const pref=modo==='artists'?'art:':(modo==='genres'?'gen:':'alb:');
     list.innerHTML='';
     const g=document.createElement('div');g.className='grid';
-    (ehArt?artistasDaBiblioteca():albunsDaBiblioteca()).forEach(a=>{
+    (modo==='artists'?artistasDaBiblioteca():modo==='genres'?generosDaBiblioteca():albunsDaBiblioteca()).forEach(a=>{
       const c=document.createElement('div');c.className='acard';
       c.appendChild(artBox(capaDoAlbum(a.ts),'cv'));
       const n=document.createElement('div');n.className='an';n.textContent=nomeAlbum(a.nome);c.appendChild(n);
       const q=document.createElement('div');q.className='ac';q.textContent=a.ts.length+(a.ts.length===1?' música':' músicas');c.appendChild(q);
-      c.onclick=()=>{st.filter=(ehArt?'art:':'alb:')+a.nome;render();list.scrollTop=0};
+      c.onclick=()=>{st.filter=pref+a.nome;render();list.scrollTop=0};
       g.appendChild(c);
     });
     list.appendChild(g);
@@ -814,8 +823,8 @@ function render(){
   let lastAlbum=null;
   const frag=document.createDocumentFragment();
   if(pl)frag.appendChild(plBar(pl,v.length));
-  const alb=curAlbum()||curArtista();
-  if(alb&&!st.q)frag.appendChild(albumHero(alb,v,curArtista()?'artists':'albums'));
+  const alb=curAlbum()||curArtista()||curGenero();
+  if(alb&&!st.q)frag.appendChild(albumHero(alb,v,curArtista()?'artists':curGenero()?'genres':'albums'));
   v.forEach(t=>{
     if(!pl&&!alb&&st.filter==='all'&&!st.q&&albumDe(t)!==lastAlbum&&albums.length>1){
       lastAlbum=albumDe(t);
@@ -854,7 +863,7 @@ function render(){
 function albumHero(nome,faixas,voltarPara){
   const wrap=document.createElement('div');
   const back=document.createElement('div');back.className='backb';
-  back.innerHTML=IC.dn+'<span>'+(voltarPara==='artists'?'Artistas':'Álbuns')+'</span>';
+  back.innerHTML=IC.dn+'<span>'+(voltarPara==='artists'?'Artistas':voltarPara==='genres'?'Gêneros':'Álbuns')+'</span>';
   back.onclick=()=>{st.filter=voltarPara||'albums';render()};
   wrap.appendChild(back);
   const h=document.createElement('div');h.className='hero';
