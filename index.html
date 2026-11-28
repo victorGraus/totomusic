@@ -285,7 +285,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 2</b> <span style="color:var(--tx3)">— playlists e capas de álbum</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 3</b> <span style="color:var(--tx3)">— capas pela pasta do Drive</span></p>
 
   <label>ID da pasta do Drive</label>
   <input class="fld" id="fFolder" placeholder="1AbC…" autocomplete="off" autocorrect="off" spellcheck="false">
@@ -297,7 +297,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 
   <div style="margin-top:24px">
     <div class="sw"><div class="l">Incluir subpastas<small>Cada subpasta vira um álbum</small></div><div class="tg on" id="tRec"><b></b></div></div>
-    <div class="sw"><div class="l">Buscar capas dos álbuns<small>Usa a capa embutida no arquivo e, se não tiver, procura a oficial na internet</small></div><div class="tg on" id="tArt"><b></b></div></div>
+    <div class="sw"><div class="l">Buscar capas na internet<small>Imagem com o mesmo nome da música na pasta sempre vence. Sem ela: capa embutida no arquivo e, por último, a oficial da internet</small></div><div class="tg on" id="tArt"><b></b></div></div>
   </div>
 
   <button class="go" id="cfgSave">Salvar e carregar músicas</button>
@@ -319,6 +319,14 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
     <li><b>Restrinja a chave</b> (recomendado): na chave criada, em "Restrições de aplicativo" escolha <b>Sites</b> e adicione o endereço deste app. Em "Restrições de API", deixe só a Google Drive API.</li>
     <li><b>Cole os dois</b> nas configurações e pronto.</li>
     <li><b>Instalar no iPhone:</b> abra este endereço no Safari → botão Compartilhar → <b>Adicionar à Tela de Início</b>.</li>
+  </ol>
+  <h2 style="margin-top:30px">Capas dos álbuns</h2>
+  <p class="d">Você manda na capa — é só nomear a imagem.</p>
+  <ol class="steps">
+    <li><b>Capa de uma música:</b> coloque na mesma pasta uma imagem com o <b>mesmo nome do arquivo de música</b>. Se a música é <code>Matuê - Máquina do Tempo.mp3</code>, a imagem é <code>Matuê - Máquina do Tempo.jpg</code>.</li>
+    <li><b>Capa da pasta inteira:</b> coloque uma imagem chamada <code>capa</code> (ou <code>cover</code>, <code>folder</code>, <code>front</code>) na pasta. Ela vale pra todas as músicas dali que não tiverem capa própria.</li>
+    <li>Serve jpg, png, webp ou heic. Depois é só tocar no <b>⟳</b> pra ele reler a pasta.</li>
+    <li>Sem imagem na pasta, ele tenta a capa embutida no arquivo e, por último, a capa oficial pela internet.</li>
   </ol>
   <p class="hint" style="margin-top:22px">Formatos que o iPhone toca: MP3, M4A/AAC, WAV, FLAC e ALAC. OGG e OPUS não funcionam no Safari.</p>
 </div>
@@ -345,6 +353,9 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 'use strict';
 const API='https://www.googleapis.com/drive/v3/files';
 const AUDIO_EXT=/\.(mp3|m4a|aac|wav|flac|alac|mp4|aiff?|caf)$/i;
+const IMG_EXT=/\.(jpe?g|png|webp|gif|bmp|heic)$/i;
+const CAPA_NOMES=/^(capa|cover|folder|front|album|art|artwork)$/i;
+const semExt=n=>n.replace(/\.[^.]+$/,'').trim().toLowerCase();
 const $=s=>document.querySelector(s);
 const SVG=(d,vb)=>'<svg viewBox="'+(vb||'0 0 24 24')+'"><path d="'+d+'"/></svg>';
 const IC={
@@ -403,7 +414,7 @@ function folderId(v){
 const url=t=>API+'/'+t.id+'?alt=media&key='+encodeURIComponent(cfg.key);
 
 /* ---------- Drive ---------- */
-async function driveList(parent,path,out,depth){
+async function driveList(parent,path,out,depth,imgs){
   let page=null;
   do{
     const p=new URLSearchParams({
@@ -421,10 +432,12 @@ async function driveList(parent,path,out,depth){
     const j=await r.json();
     for(const f of j.files||[]){
       if(f.mimeType==='application/vnd.google-apps.folder'){
-        if(cfg.rec&&depth<4)await driveList(f.id,path?path+' / '+f.name:f.name,out,depth+1);
+        if(cfg.rec&&depth<4)await driveList(f.id,path?path+' / '+f.name:f.name,out,depth+1,imgs);
       }else if((f.mimeType||'').startsWith('audio/')||AUDIO_EXT.test(f.name)){
         const m=parseName(f.name);
-        out.push({id:f.id,name:f.name,title:m.title,artist:m.artist,album:path||'Raiz',size:+f.size||0,mime:f.mimeType||'audio/mpeg'});
+        out.push({id:f.id,name:f.name,title:m.title,artist:m.artist,album:path||'Raiz',p:path,size:+f.size||0,mime:f.mimeType||'audio/mpeg'});
+      }else if((f.mimeType||'').startsWith('image/')||IMG_EXT.test(f.name)){
+        imgs.push({id:f.id,p:path,base:semExt(f.name)});
       }
     }
     page=j.nextPageToken;
@@ -436,18 +449,39 @@ async function sync(quiet){
   if(!cfg.folder||!cfg.key){openCfg();return}
   $('#bSync').innerHTML='<span class="spin"></span>';
   try{
-    const out=await driveList(cfg.folder,'',[],0);
+    const imgs=[];
+    const out=await driveList(cfg.folder,'',[],0,imgs);
+    ligaCapas(out,imgs);
     const rank=x=>x.album==='Raiz'?0:1;
     out.sort((a,b)=>rank(a)-rank(b)||a.album.localeCompare(b.album,'pt')||a.name.localeCompare(b.name,'pt',{numeric:true}));
     tracks=out;store.set('tracks',tracks);
     render();
-    if(!quiet)toast(tracks.length?tracks.length+' música'+(tracks.length>1?'s':'')+' encontrada'+(tracks.length>1?'s':''):'Nenhum áudio nessa pasta');
+    if(!quiet){
+      const comCapa=tracks.filter(t=>t.img).length;
+      toast(tracks.length
+        ?tracks.length+' música'+(tracks.length>1?'s':'')+(comCapa?' · '+comCapa+' com capa da pasta':'')
+        :'Nenhum áudio nessa pasta');
+    }
   }catch(e){
     toast('Drive: '+e.message,4200);
   }finally{$('#bSync').innerHTML=IC.refresh}
 }
 
-/* ---------- capas: arquivo (ID3) -> internet -> cache offline ---------- */
+/* ---------- capas vindas da própria pasta do Drive ---------- */
+function ligaCapas(faixas,imgs){
+  const exatas=new Map(),daPasta=new Map();
+  imgs.forEach(i=>{
+    const k=i.p+'\u0000'+i.base;
+    if(!exatas.has(k))exatas.set(k,i.id);
+    if(CAPA_NOMES.test(i.base)&&!daPasta.has(i.p))daPasta.set(i.p,i.id);
+  });
+  faixas.forEach(t=>{
+    const base=semExt(t.name);
+    t.img=exatas.get(t.p+'\u0000'+base)||daPasta.get(t.p)||null;
+  });
+}
+
+/* ---------- capas: pasta -> arquivo (ID3) -> internet -> cache offline ---------- */
 const ART='toto-art-v1';
 let artQ=[],artRun=0;
 function artQueue(fn){return new Promise(res=>{artQ.push({fn,res});pumpArt()})}
@@ -480,23 +514,38 @@ async function webArt(t){
     return big;
   }catch(e){return null}
 }
+async function imgPasta(t){
+  if(!t.img||!cfg.key)return null;
+  try{
+    const r=await fetch(API+'/'+t.img+'?alt=media&key='+encodeURIComponent(cfg.key));
+    if(!r.ok)return null;
+    const b=await r.blob();
+    return b.size?b:null;
+  }catch(e){return null}
+}
 async function getArt(t){
-  if(!cfg.art)return null;
+  if(!cfg.art&&!t.img)return null;
   if(artMem.has(t.id))return artMem.get(t.id);
   artMem.set(t.id,null);
+  const chave='/__art/'+t.id+(t.img?'-'+t.img:'');
   try{
     const c=await caches.open(ART);
-    const hit=await c.match(new Request('/__art/'+t.id));
+    const hit=await c.match(new Request(chave));
     if(hit){const u=URL.createObjectURL(await hit.blob());artMem.set(t.id,u);return u}
   }catch(e){}
-  if(noArt.has(t.id)||!navigator.onLine)return null;
-  const got=await artQueue(async()=>(await id3Blob(t))||(await webArt(t)));
+  if((noArt.has(t.id)&&!t.img)||!navigator.onLine)return null;
+  const got=await artQueue(async()=>
+    (await imgPasta(t))||(cfg.art?((await id3Blob(t))||(await webArt(t))):null));
   if(!got){noArt.add(t.id);store.set('noart',[...noArt].slice(-900));return null}
   if(typeof got==='string'){artMem.set(t.id,got);return got}
-  try{const c=await caches.open(ART);await c.put(new Request('/__art/'+t.id),new Response(got))}catch(e){}
+  try{const c=await caches.open(ART);await c.put(new Request(chave),new Response(got))}catch(e){}
   const u=URL.createObjectURL(got);artMem.set(t.id,u);return u;
 }
-function paintArt(el,u){if(!u||!el.isConnected)return;el.textContent='';const im=new Image();im.src=u;el.appendChild(im)}
+function paintArt(el,u){if(!el||!u)return;el.textContent='';const im=new Image();im.src=u;el.appendChild(im)}
+function aplicarCapa(tid,u){
+  if(!u)return;
+  document.querySelectorAll('[data-tid="'+tid+'"]').forEach(el=>paintArt(el,u));
+}
 function readID3(b){
   if(!(b[0]===0x49&&b[1]===0x44&&b[2]===0x33))return null;
   const ver=b[3];
@@ -549,26 +598,28 @@ function visible(){
     return match(t);
   });
 }
+function el_t(e){return e.__t}
 function artBox(t,big){
   const d=document.createElement('div');
   d.className=big?'box':'art';
+  d.dataset.tid=t.id;
   d.style.background=grad(t.album+t.title);
   d.textContent=(t.title||'?').trim().charAt(0).toUpperCase();
   const cached=artMem.get(t.id);
   if(cached){paintArt(d,cached);return d}
-  if(!cfg.art)return d;
+  if(!cfg.art&&!t.img)return d;
   if(!artObs&&'IntersectionObserver'in window){
     artObs=new IntersectionObserver(es=>{
       es.forEach(e=>{
         if(!e.isIntersecting)return;
         artObs.unobserve(e.target);
-        const el=e.target;
-        getArt(el.__t).then(u=>paintArt(el,u));
+        const tr=el_t(e.target);
+        getArt(tr).then(u=>aplicarCapa(tr.id,u));
       });
     },{rootMargin:'250px'});
   }
   d.__t=t;
-  if(artObs)artObs.observe(d);else getArt(t).then(u=>paintArt(d,u));
+  if(artObs)artObs.observe(d);else getArt(t).then(u=>aplicarCapa(t.id,u));
   return d;
 }
 function render(){

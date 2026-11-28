@@ -34,5 +34,10 @@ Abra pelo ícone criado (não pelo Safari) para rodar em tela cheia com controle
 - A chave e o ID ficam salvos só no aparelho (localStorage), não vão pro repositório.
 - O botão ⇩ em cada música salva ela no aparelho para ouvir sem internet.
 - **Playlists:** o chip "+ Playlist" cria uma; depois use o ⋯ de qualquer música para adicioná-la. Uma playlist pode misturar músicas de pastas diferentes, e fica salva no aparelho (não altera nada no Drive).
-- **Capas:** o app usa primeiro a capa embutida no arquivo (tag ID3) e, quando não existe, busca a capa oficial pelo catálogo do iTunes. Fica em cache para aparecer offline e na tela de bloqueio.
+- **Capas**, nesta ordem de prioridade:
+  1. Imagem na mesma pasta com o **mesmo nome do arquivo de música** (`Musica.mp3` + `Musica.jpg`)
+  2. Imagem chamada `capa`, `cover`, `folder` ou `front` na pasta — vale para todas as músicas dela
+  3. Capa embutida no arquivo (tag ID3)
+  4. Capa oficial pelo catálogo do iTunes
+  Vale jpg, png, webp e heic. Depois de mexer nas imagens, toque em ⟳. Tudo fica em cache, então aparece offline e na tela de bloqueio.
 - Cotas da Drive API no plano gratuito são altíssimas para uso pessoal.
