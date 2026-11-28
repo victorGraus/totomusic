@@ -33,6 +33,7 @@ Abra pelo ícone criado (não pelo Safari) para rodar em tela cheia com controle
 - Formatos que o iPhone toca: MP3, M4A/AAC, WAV, FLAC, ALAC. OGG e OPUS **não** funcionam no Safari.
 - A chave e o ID ficam salvos só no aparelho (localStorage), não vão pro repositório.
 - O botão ⇩ em cada música salva ela no aparelho para ouvir sem internet.
+- **Álbuns:** cada subpasta do Drive vira um álbum. O chip "Álbuns" mostra a grade com as capas; tocando num álbum abre a página dele com a capa grande, o artista, a contagem de faixas e os botões de tocar, aleatório, salvar como playlist e baixar tudo.
 - **Playlists:** o chip "+ Playlist" cria uma; depois use o ⋯ de qualquer música para adicioná-la. Uma playlist pode misturar músicas de pastas diferentes, e fica salva no aparelho (não altera nada no Drive).
 - **Capas**, nesta ordem de prioridade:
   1. Imagem na mesma pasta com o **mesmo nome do arquivo de música** (`Musica.mp3` + `Musica.jpg`)
