@@ -1,0 +1,36 @@
+# TotoMusic 🎵
+
+PWA pessoal que faz stream das músicas guardadas numa pasta do seu Google Drive.
+Sem App Store, sem conta de desenvolvedor, sem custo.
+
+## Arquivos
+- `index.html` — o app inteiro (player, biblioteca, busca, configurações)
+- `sw.js` — service worker (abre offline + guarda músicas baixadas)
+- `manifest.webmanifest` — faz o app instalar como aplicativo
+- `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` — ícones
+
+## Subindo no GitHub Pages
+1. Crie um repositório (pode ser público; não tem nenhuma senha aqui dentro).
+2. Suba estes arquivos na raiz do repositório.
+3. Settings → Pages → Source: `Deploy from a branch`, branch `main`, pasta `/ (root)`.
+4. Em ~1 minuto o endereço fica no ar: `https://SEU-USUARIO.github.io/SEU-REPO/`
+
+Alternativa sem Git: https://app.netlify.com/drop — arraste a pasta e pronto.
+
+## Configurando o Drive
+1. Crie a pasta no Drive e coloque os áudios.
+2. Botão direito na pasta → Compartilhar → Acesso geral → **Qualquer pessoa com o link** (Leitor).
+3. Copie o ID da pasta da URL: `drive.google.com/drive/folders/<ID>`
+4. Em https://console.cloud.google.com → novo projeto → APIs e Serviços → Biblioteca → ative a **Google Drive API** → Credenciais → Criar credenciais → **Chave de API**.
+5. Na chave: Restrições de aplicativo → **Sites** → adicione o endereço do app. Restrições de API → só a Google Drive API.
+6. Abra o app → ⚙ → cole o ID da pasta e a chave → Salvar.
+
+## Instalando no iPhone
+Abra o endereço no **Safari** → botão Compartilhar → **Adicionar à Tela de Início**.
+Abra pelo ícone criado (não pelo Safari) para rodar em tela cheia com controles na tela de bloqueio.
+
+## Observações
+- Formatos que o iPhone toca: MP3, M4A/AAC, WAV, FLAC, ALAC. OGG e OPUS **não** funcionam no Safari.
+- A chave e o ID ficam salvos só no aparelho (localStorage), não vão pro repositório.
+- O botão ⇩ em cada música salva ela no aparelho para ouvir sem internet.
+- Cotas da Drive API no plano gratuito são altíssimas para uso pessoal.
