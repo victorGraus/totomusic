@@ -261,7 +261,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.</p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 2</b> <span style="color:var(--tx3)">— playlists e capas de álbum</span></p>
 
   <label>ID da pasta do Drive</label>
   <input class="fld" id="fFolder" placeholder="1AbC…" autocomplete="off" autocorrect="off" spellcheck="false">
@@ -278,6 +278,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 
   <button class="go" id="cfgSave">Salvar e carregar músicas</button>
   <button class="go alt" id="cfgHelp">Como configurar (passo a passo)</button>
+  <button class="go alt" id="cfgUpd">Procurar atualização do app</button>
   <button class="go alt" id="cfgWipe" style="color:#ff6b6b">Limpar downloads offline</button>
 </div>
 
@@ -877,6 +878,17 @@ $('#cfgWipe').onclick=async()=>{
   render();toast('Downloads apagados');
 };
 $('#bSync').onclick=()=>sync();
+$('#cfgUpd').onclick=async()=>{
+  toast('Procurando atualização…',1500);
+  try{
+    if('serviceWorker'in navigator){
+      const rs=await navigator.serviceWorker.getRegistrations();
+      await Promise.all(rs.map(r=>r.update().catch(()=>{})));
+    }
+    if('caches'in window)await caches.delete('toto-shell-v2').catch(()=>{});
+  }catch(e){}
+  setTimeout(()=>location.reload(true),700);
+};
 $('#q').oninput=e=>{st.q=e.target.value;$('#bClr').style.display=st.q?'grid':'none';render()};
 $('#bClr').onclick=()=>{$('#q').value='';st.q='';$('#bClr').style.display='none';render();$('#q').blur()};
 $('#barMeta').onclick=()=>open('#sheet');
