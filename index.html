@@ -188,7 +188,7 @@ code{background:var(--card);padding:1px 5px;border-radius:5px;font-size:12px;col
 .rit b{position:absolute;right:10px;top:9px;z-index:2;font-size:11px;font-weight:600;opacity:.85}
 .vazio{padding:50px 20px;text-align:center;color:var(--tx3);font-size:14px;line-height:1.6}
 /* ---------- álbuns ---------- */
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px;padding:14px 6px 4px;width:100%;max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:16px 14px;gap:16px 14px;padding:14px 6px 4px;width:100%;max-width:100%}
 .acard{min-width:0;max-width:100%;overflow:hidden}
 .acard .cv{position:relative;width:100%;max-width:100%;padding-top:100%;border-radius:12px;overflow:hidden;
   font-size:34px;font-weight:800;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.4);
@@ -230,7 +230,7 @@ code{background:var(--card);padding:1px 5px;border-radius:5px;font-size:12px;col
 .steps2 .c small{display:block;color:var(--tx3);font-size:12.5px;margin-top:3px}
 .steps2 svg{display:inline-block;width:17px;height:17px;vertical-align:-3px;fill:var(--ac)}
 /* ---------- modo TV (webOS) ---------- */
-html.zoomtv{zoom:1.6}
+html.zoomtv{zoom:1.6}  /* valor de reserva; o certo é medido e aplicado pelo script */
 html.tv .inst{display:none !important}
 html.tv .inst{display:none !important}
 html.tv .row{padding:12px 10px}
@@ -262,7 +262,7 @@ html.tv .rcard .ac{font-size:13.5px}
 html.tv .rit{width:230px;height:116px;font-size:17px}
 html.tv .chips{gap:12px;padding:14px 10px}
 html.tv .chip{padding:12px 22px;font-size:17px}
-html.tv .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 24px;padding:18px 10px 8px}
+html.tv .grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:30px 24px;gap:30px 24px;padding:18px 10px 8px}
 html.tv .acard .an{font-size:17px;margin-top:11px}
 html.tv .acard .ac{font-size:14px}
 html.tv .titles .a{font-size:30px}
@@ -279,7 +279,7 @@ html.tv .chip:focus,html.tv button:focus{outline:3px solid var(--ac);outline-off
   .app{max-width:1180px;margin:0 auto;width:100%}
   .bar{left:50%;transform:translate(-50%,160%);width:calc(100% - 16px);max-width:1164px}
   .bar.up{transform:translate(-50%,0)}
-  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:22px 18px;gap:22px 18px}
   .rcard{width:170px}.rcard .cv{width:170px;height:170px}
   .hero .cv{width:260px;height:260px}
   header{padding-left:22px;padding-right:22px}
@@ -296,6 +296,23 @@ html.tv .chip:focus,html.tv button:focus{outline:3px solid var(--ac);outline-off
   .row{padding:11px 8px}
   .art{width:56px;height:56px}
 }
+/* o navegador da TV é antigo e ignora gap no flexbox: aqui o espaço vira margem */
+html.nogap .brand>*+*{margin-left:10px}
+html.nogap .search>*+*{margin-left:8px}
+html.nogap .chips>*+*{margin-left:7px}
+html.nogap .row>*+*{margin-left:12px}
+html.nogap .sec>*+*{margin-left:9px}
+html.nogap .rail>*+*{margin-left:12px}
+html.nogap .hero .btns>*+*{margin-left:12px}
+html.nogap .backb>*+*{margin-left:7px}
+html.nogap .steps2 li>*+*{margin-left:13px}
+html.nogap .acts .grp button>*+*{margin-left:13px}
+html.nogap .modal .rowb>*+*{margin-left:10px}
+html.nogap .plbar>*+*{margin-left:9px}
+html.nogap .sw>*+*{margin-left:12px}
+html.nogap .eq>*+*{margin-left:2px}
+html.nogap.tv .chips>*+*{margin-left:12px}
+html.nogap.tv .rail>*+*{margin-left:20px}
 /* foco visível, para quem navega com o controle remoto da TV */
 .row:focus,.acard:focus,.rcard:focus,.chip:focus,button:focus,.rit:focus{
   outline:3px solid var(--ac);outline-offset:2px;border-radius:12px}
@@ -416,7 +433,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 19</b> <span style="color:var(--tx3)">— TV repaginada: foco previsível e fila "A seguir"</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 20</b> <span style="color:var(--tx3)">— espaçamento e tamanho certos no navegador da TV</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -497,10 +514,17 @@ try{
     try{
       var mv=document.querySelector('meta[name=viewport]');
       if(mv)mv.setAttribute('content','width=1200,initial-scale=1');
-      setTimeout(function(){
-        if((window.innerWidth||0)>1500)  // a TV ignorou a viewport: usa zoom
+      // a viewport pode demorar a valer: so usa zoom depois de conferir algumas vezes,
+      // senao a tela encolhe duas vezes e tudo fica gigante
+      var tentativas=0;
+      (function confere(){
+        var w=document.documentElement.clientWidth||window.innerWidth||0;
+        if(w>1500){
+          if(tentativas<5){tentativas++;setTimeout(confere,300);return}
+          document.documentElement.style.zoom=(w/1200).toFixed(3);
           document.documentElement.className+=' zoomtv';
-      },80);
+        }
+      })();
     }catch(e){}
   }
   if(_forcado||_ehTV||(_grande&&_semToque)){
@@ -1820,6 +1844,17 @@ $('#howCopy').onclick=async()=>{
 };
 
 /* ---------- boot ---------- */
+(function testaGap(){
+  try{
+    const d=document.createElement('div');
+    d.style.cssText='display:flex;gap:10px;position:absolute;left:-9999px;top:0;width:300px';
+    d.innerHTML='<i style="display:block;width:50px;height:4px"></i><i style="display:block;width:50px;height:4px"></i>';
+    document.body.appendChild(d);
+    const ok=d.children[1].offsetLeft>=55;
+    d.parentNode.removeChild(d);
+    if(!ok)document.documentElement.className+=' nogap';
+  }catch(e){}
+})();
 $('#bSync').innerHTML=IC.refresh;$('#bShuf').innerHTML=IC.shuffle;
 $('#bRep').innerHTML=IC.rep;$('#sDl').innerHTML=IC.down;$('#sAdd').innerHTML=IC.plus;
 $('#barPlay').innerHTML=IC.play;$('#bPlay').innerHTML=IC.play;
