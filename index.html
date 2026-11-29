@@ -131,6 +131,12 @@ input[type=range]::-moz-range-track{height:4px;border-radius:3px;background:tran
 input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--tx)}
 .times{display:flex;justify-content:space-between;font-size:11.5px;color:var(--tx3);font-variant-numeric:tabular-nums}
 .ctl{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.qbtn{display:block;width:100%;margin-top:16px;background:var(--card);border:1px solid var(--line);
+  color:var(--tx2);border-radius:14px;padding:13px;font-size:14px;font-weight:600;letter-spacing:.2px}
+.qbtn span{color:var(--tx3);font-weight:500;margin-left:6px}
+.qnow{font-size:11.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--tx3);font-weight:700;margin:14px 2px 6px}
+html.tv .qbtn{padding:18px;font-size:19px;margin-top:22px}
+html.tv .qnow{font-size:14px}
 .ctl .c{width:52px;height:52px;border-radius:50%;display:grid;align-items:center;justify-content:center;font-size:21px;color:var(--tx)}
 .ctl .main{width:68px;height:68px;background:var(--tx);color:#0a0a0d;font-size:24px}
 .ctl .s{width:44px;height:44px;font-size:16px;color:var(--tx3)}
@@ -232,6 +238,42 @@ html.tv .dl,html.tv .more{width:42px;height:42px}
 html.tv .ibtn{width:46px;height:46px}
 html.tv .bar{height:84px}
 html.tv .bar .art{width:58px;height:58px}
+/* a TV fica longe: tudo maior e com mais respiro entre as seções */
+html.tv main{padding-bottom:150px}
+/* na TV o espaço de cima é precioso: saudação sai, busca encolhe */
+html.tv .sec.saud{display:none}
+html.tv header{padding-top:12px;padding-bottom:4px}
+html.tv .search{max-width:430px;padding:9px 13px}
+/* na TV o player e os painéis tomam a tela toda, com o conteúdo no meio */
+html.tv .sheet,html.tv .pane{max-width:none;left:0;right:0;margin-left:0;padding-left:19%;padding-right:19%}
+html.tv .acts{max-width:620px;left:50%;margin-left:-310px}
+html.tv .search input{font-size:15px}
+html.tv .sec{padding:34px 10px 14px}
+html.tv .sec:first-child{padding-top:16px}
+html.tv .sec h4{font-size:26px}
+html.tv .sec small{font-size:14px}
+html.tv .rail{gap:20px;padding:12px 10px 18px}
+html.tv .rcard{width:196px}
+html.tv .rcard .cv{width:196px;height:196px;border-radius:14px}
+html.tv .rcard.wide{width:320px}
+html.tv .rcard.wide .cv{width:320px;height:180px}
+html.tv .rcard .an{font-size:16px;margin-top:10px}
+html.tv .rcard .ac{font-size:13.5px}
+html.tv .rit{width:230px;height:116px;font-size:17px}
+html.tv .chips{gap:12px;padding:14px 10px}
+html.tv .chip{padding:12px 22px;font-size:17px}
+html.tv .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 24px;padding:18px 10px 8px}
+html.tv .acard .an{font-size:17px;margin-top:11px}
+html.tv .acard .ac{font-size:14px}
+html.tv .titles .a{font-size:30px}
+html.tv .titles .b{font-size:18px}
+/* o que está em foco cresce e acende, para ver de longe */
+html.tv .rcard:focus,html.tv .acard:focus,html.tv .rit:focus{
+  outline:none;transform:scale(1.07);transition:transform .16s ease}
+html.tv .rcard:focus .cv,html.tv .acard:focus .cv,html.tv .rit:focus{
+  box-shadow:0 0 0 4px var(--ac),0 14px 34px rgba(0,0,0,.55)}
+html.tv .row:focus{outline:none;background:rgba(255,255,255,.1);box-shadow:inset 4px 0 0 var(--ac)}
+html.tv .chip:focus,html.tv button:focus{outline:3px solid var(--ac);outline-offset:3px}
 /* ---------- telas grandes: TV e computador ---------- */
 @media (min-width:760px){
   .app{max-width:1180px;margin:0 auto;width:100%}
@@ -362,12 +404,19 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
     <button class="c" id="bNext"><svg viewBox="0 0 24 24"><path d="M15.8 6H18v12h-2.2zM5 6l9.2 6L5 18z"/></svg></button>
     <button class="c s" id="bRep" style="font-size:19px"></button>
   </div>
+  <button class="qbtn" id="bQ">A seguir<span id="qCt"></span></button>
+</div>
+
+<div class="pane" id="queue">
+  <div class="shead"><button class="ibtn" id="qClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">a seguir</div><div style="width:38px"></div></div>
+  <div id="qNow" class="qnow"></div>
+  <div id="qList"></div>
 </div>
 
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 18</b> <span style="color:var(--tx3)">— setas do controle e player na TV</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 19</b> <span style="color:var(--tx3)">— TV repaginada: foco previsível e fila "A seguir"</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -987,7 +1036,7 @@ function telaInicio(){
   const w=document.createElement('div');
   const hora=new Date().getHours();
   const saud=hora<5?'Boa madrugada':hora<12?'Bom dia':hora<18?'Boa tarde':'Boa noite';
-  w.appendChild(secao(saud,tracks.length+' músicas na biblioteca'));
+  const oi=secao(saud,tracks.length+' músicas na biblioteca');oi.className='sec saud';w.appendChild(oi);
 
   // continuar ouvindo
   const by=new Map(tracks.map(t=>[t.id,t]));
@@ -1269,6 +1318,7 @@ function prev(){
   st.i=st.i>0?st.i-1:st.queue.length-1;load();
 }
 function paint(){
+  try{const n=st.queue.length-st.i-1;$('#qCt').textContent=n>0?('· '+n+' música'+(n===1?'':'s')):''}catch(e){}
   const t=cur();
   const icon=st.playing?IC.pause:IC.play;
   $('#barPlay').innerHTML=icon;$('#bPlay').innerHTML=icon;
@@ -1412,7 +1462,7 @@ async function undownload(t,btn){
 /* ---------- UI ---------- */
 const open=el=>{
   $(el).classList.add('up');
-  if(el==='#sheet')setTimeout(()=>{try{$('#bPlay').focus()}catch(e){}},80);
+  if(el==='#sheet'){try{$('#bPlay').focus({preventScroll:true})}catch(e){try{$('#bPlay').focus()}catch(e2){}}}
 };
 const shut=el=>$(el).classList.remove('up');
 function openCfg(){
@@ -1473,6 +1523,39 @@ $('#bShuf').onclick=()=>{st.shuf=!st.shuf;store.set('shuf',st.shuf);if(cur())bui
 $('#bRep').onclick=()=>{st.rep=(st.rep+1)%3;store.set('rep',st.rep);paint();toast(['Repetir desligado','Repetir tudo','Repetir uma'][st.rep],1200)};
 $('#sDl').onclick=()=>{const t=cur();if(!t)return;offline.has(t.id)?undownload(t,null):download(t,null)};
 $('#sAdd').onclick=()=>{const t=cur();if(t)addTo(t)};
+function filaLinha(t,i,agora){
+  const row=document.createElement('div');
+  row.className='row'+(agora?' on':'');row.tabIndex=0;
+  row.appendChild(artBox(t,'art'));
+  const m=document.createElement('div');m.className='meta';
+  m.innerHTML='<div class="nm"></div><div class="sub"></div>';
+  m.querySelector('.nm').textContent=t.title;
+  m.querySelector('.sub').textContent=[t.artist,(t.album!=='Raiz'&&t.album!==t.artist)?t.album:''].filter(Boolean).join(' · ')||limpaNome(t.name);
+  row.appendChild(m);
+  row.onclick=()=>{if(!agora){st.i=i;load()}pintaFila()};
+  return row;
+}
+function pintaFila(){
+  const lista=$('#qList');lista.textContent='';
+  const t=cur();
+  $('#qNow').textContent=t?'Tocando agora':'';
+  if(t)lista.appendChild(filaLinha(t,st.i,true));
+  const prox=st.queue.slice(st.i+1);
+  if(prox.length){
+    const h=document.createElement('div');h.className='qnow';h.textContent='Próximas';lista.appendChild(h);
+    prox.forEach((x,k)=>lista.appendChild(filaLinha(x,st.i+1+k,false)));
+  }else if(t){
+    const e=document.createElement('div');e.className='empty';
+    e.innerHTML='<div class="ic">✓</div><div style="font-size:14px">Fim da fila</div>';
+    lista.appendChild(e);
+  }
+}
+$('#bQ').onclick=()=>{
+  pintaFila();open('#queue');
+  const r=$('#qList').querySelectorAll('.row')[1]||$('#qList').querySelector('.row');
+  if(r){try{r.focus({preventScroll:true})}catch(e){r.focus()}setTimeout(()=>foca(r),360)}
+};
+$('#qClose').onclick=()=>shut('#queue');
 $('#scrim').onclick=()=>{closeMenu();closeModal()};
 $('#mNo').onclick=closeModal;
 $('#mOk').onclick=()=>{const v=$('#mInp').value.trim();if(!v)return;const cb=modalCb;closeModal();if(cb)cb(v)};
@@ -1485,65 +1568,167 @@ $('#sheet').addEventListener('touchend',e=>{
   y0=null;
 },{passive:true});
 /* ---------- navegação pelas setas do controle da TV ---------- */
-function focaveis(){
-  const sel='button:not([disabled]),input,[tabindex="0"]';
-  const barra=document.getElementById('bar');
-  const alt=window.innerHeight||800, larg=window.innerWidth||1200;
-  return [].slice.call(document.querySelectorAll(sel)).filter(el=>{
-    const r=el.getBoundingClientRect();
-    if(r.width<6||r.height<6)return false;
-    // barra do player escondida não entra na navegação
-    if(barra&&barra.contains(el)&&barra.className.indexOf('up')<0)return false;
-    // nada muito fora da tela
-    if(r.bottom<-8||r.top>alt*1.6||r.right<-8||r.left>larg+8)return false;
-    const painel=el.closest?el.closest('.pane,.sheet,.acts,.modal'):null;
-    if(painel&&painel.className.indexOf('up')<0)return false;
-    // se algum painel está aberto, só o que está dentro dele conta
-    const aberto=document.querySelector('.pane.up,.sheet.up,.acts.up,.modal.up');
-    if(aberto&&!aberto.contains(el))return false;
-    return true;
+function noTopo(){
+  const peso=el=>el.className.indexOf('modal')>-1||el.className.indexOf('acts')>-1?3
+    :el.className.indexOf('pane')>-1?2:1;
+  let melhor=null,p=-1;
+  [].slice.call(document.querySelectorAll('.pane.up,.sheet.up,.acts.up,.modal.up')).forEach(el=>{
+    const q=peso(el);if(q>=p){p=q;melhor=el}
   });
+  return melhor;
 }
-function navega(dir){
-  const lista=focaveis();
-  if(!lista.length)return;
-  const a=document.activeElement;
-  if(!a||a===document.body||lista.indexOf(a)<0){lista[0].focus();return}
+function podeFocar(el){
+  const r=el.getBoundingClientRect();
+  if(r.width<6||r.height<6)return false;
+  const barra=document.getElementById('bar');
+  if(barra&&barra.contains(el)&&barra.className.indexOf('up')<0)return false;
+  const aberto=noTopo();
+  if(aberto&&!aberto.contains(el))return false;
+  const painel=el.closest?el.closest('.pane,.sheet,.acts,.modal'):null;
+  if(painel&&painel.className.indexOf('up')<0)return false;
+  return true;
+}
+const SELF='button:not([disabled]),input,[tabindex="0"]';
+function dentro(cont,sel){
+  return [].slice.call(cont.querySelectorAll(sel)).filter(podeFocar);
+}
+function foca(el){
+  if(!el)return;
+  try{el.focus({preventScroll:true})}catch(e){el.focus()}
+  try{el.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}
+  catch(e){try{el.scrollIntoView()}catch(e2){}}
+}
+/* as faixas da tela, de cima para baixo: chips, trilhos, grade e lista */
+function faixas(){
+  return [].slice.call(document.querySelectorAll('.chips,.rail,.grid,#list'))
+    .filter(c=>{const r=c.getBoundingClientRect();return r.width>2&&r.height>2&&dentro(c,SELF).length>0});
+}
+function faixaVizinha(cont,dir,ref){
+  const cs=faixas(),i=cs.indexOf(cont);
+  if(i<0)return null;
+  const n=cs[i+(dir==='down'?1:-1)];
+  if(!n)return null;
+  const its=dentro(n,SELF);
+  if(!its.length)return null;
+  if(n.id==='list')return dir==='down'?its[0]:its[its.length-1];
+  if(!ref)return its[0];
+  const cx=ref.getBoundingClientRect().left;
+  let melhor=its[0],d=Infinity;
+  its.forEach(el=>{const dd=Math.abs(el.getBoundingClientRect().left-cx);if(dd<d){d=dd;melhor=el}});
+  return melhor;
+}
+function porGeometria(a,dir){
+  const alt=window.innerHeight||800,larg=window.innerWidth||1200;
+  const lista=[].slice.call(document.querySelectorAll(SELF)).filter(el=>{
+    if(!podeFocar(el))return false;
+    const r=el.getBoundingClientRect();
+    return r.bottom>-4&&r.top<alt+4&&r.right>-4&&r.left<larg+4;   // só o que está na tela
+  });
+  if(!lista.length)return null;
+  if(!a||lista.indexOf(a)<0)return lista[0];
   const ra=a.getBoundingClientRect(),cx=ra.left+ra.width/2,cy=ra.top+ra.height/2;
-  let melhor=null,custoMin=Infinity;
+  let melhor=null,min=Infinity;
   lista.forEach(el=>{
     if(el===a)return;
     const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-    const dx=x-cx,dy=y-cy;
-    let p,sec;
-    if(dir==='right'){if(dx<=8)return;p=dx;sec=Math.abs(dy)}
-    else if(dir==='left'){if(dx>=-8)return;p=-dx;sec=Math.abs(dy)}
-    else if(dir==='down'){if(dy<=8)return;p=dy;sec=Math.abs(dx)}
-    else{if(dy>=-8)return;p=-dy;sec=Math.abs(dx)}
-    const custo=p+sec*2.5;
-    if(custo<custoMin){custoMin=custo;melhor=el}
+    const dx=x-cx,dy=y-cy;let pr,se;
+    if(dir==='right'){if(dx<=8)return;pr=dx;se=Math.abs(dy)}
+    else if(dir==='left'){if(dx>=-8)return;pr=-dx;se=Math.abs(dy)}
+    else if(dir==='down'){if(dy<=8)return;pr=dy;se=Math.abs(dx)}
+    else{if(dy>=-8)return;pr=-dy;se=Math.abs(dx)}
+    const c=pr+se*2.5;
+    if(c<min){min=c;melhor=el}
   });
-  if(melhor){
-    melhor.focus();
-    try{melhor.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
+  return melhor;
+}
+function navega(dir){
+  const a=document.activeElement;
+  if(!a||a===document.body){foca(porGeometria(null,dir));return}
+  const fechar=sel=>a.closest?a.closest(sel):null;
+
+  // trilho horizontal: anda entre os cards mesmo os que estão fora da tela
+  const trilho=fechar('.rail');
+  if(trilho){
+    if(dir==='left'||dir==='right'){
+      const its=dentro(trilho,'.rcard,.rit');
+      const i=its.indexOf(a),n=its[i+(dir==='right'?1:-1)];
+      if(n)foca(n);
+      return;                     // na ponta do trilho, fica onde está
+    }
+    const v=faixaVizinha(trilho,dir,a);
+    if(v){foca(v);return}
+    return;
   }
+  // grade de álbuns: anda por índice, sabendo quantas colunas existem
+  const grade=fechar('.grid');
+  if(grade){
+    const its=dentro(grade,'.acard');
+    const i=its.indexOf(a);
+    if(i>-1){
+      let cols=1;
+      try{cols=(getComputedStyle(grade).gridTemplateColumns||'').trim().split(/\s+/).length}catch(e){}
+      cols=Math.max(1,cols);
+      const j=dir==='right'?i+1:dir==='left'?i-1:dir==='down'?i+cols:i-cols;
+      if(j>=0&&j<its.length){foca(its[j]);return}
+      if(dir==='up'||dir==='down'){
+        const v=faixaVizinha(grade,dir,a);
+        if(v){foca(v);return}
+      }
+      return;                     // nas bordas da grade, fica onde está
+    }
+  }
+  // chips: só andam entre si
+  const chips=fechar('.chips');
+  if(chips){
+    if(dir==='left'||dir==='right'){
+      const its=dentro(chips,'.chip');
+      const i=its.indexOf(a),n=its[i+(dir==='right'?1:-1)];
+      if(n)foca(n);
+      return;
+    }
+    const v=faixaVizinha(chips,dir,a);
+    if(v){foca(v);return}
+    return;
+  }
+  // lista de músicas
+  const linha=fechar('.row');
+  if(linha){
+    if(dir==='up'||dir==='down'){
+      const rows=dentro(linha.parentNode,'.row');
+      const i=rows.indexOf(linha),n=rows[i+(dir==='down'?1:-1)];
+      if(n){foca(n);return}
+      const v=faixaVizinha(linha.parentNode,dir,null);
+      if(v){foca(v);return}
+      return;
+    }
+    if(dir==='right'&&a===linha){const b=linha.querySelector('.dl');if(b){foca(b);return}}
+    if(dir==='right'&&a.className.indexOf('dl')>-1){const b=linha.querySelector('.more');if(b){foca(b);return}}
+    if(dir==='left'&&a!==linha){foca(linha);return}
+  }
+  // menus e painéis: cima e baixo entre as opções
+  const grupo=fechar('.acts .grp');
+  if(grupo&&(dir==='up'||dir==='down')){
+    const its=dentro(grupo,'button');
+    const i=its.indexOf(a),n=its[i+(dir==='down'?1:-1)];
+    if(n){foca(n);return}
+  }
+  foca(porGeometria(a,dir));
 }
 document.addEventListener('keydown',e=>{
   if(document.documentElement.className.indexOf('tv')<0)return;
-  const alvo=e.target;
-  // dentro de campo de texto ou da barra de progresso, as setas são do próprio controle
-  if(alvo&&(alvo.tagName==='INPUT'))return;
+  if(e.target&&e.target.tagName==='INPUT')return;
   const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
   const d=m[e.key]||{38:'up',40:'down',37:'left',39:'right'}[e.keyCode];
   if(!d)return;
   e.preventDefault();
   navega(d);
 },true);
-// botão Voltar do controle da LG fecha o que estiver aberto
 document.addEventListener('keydown',e=>{
   if(e.keyCode===461||e.key==='GoBack'||e.key==='BrowserBack'){
     const aberto=document.querySelector('.acts.up,.modal.up,.pane.up,.sheet.up');
-    if(aberto){e.preventDefault();closeMenu();closeModal();shut('#sheet');shut('#cfg');shut('#help');shut('#howto')}
+    if(aberto){e.preventDefault();closeMenu();closeModal();
+    if($('#queue').classList.contains('up'))shut('#queue');
+    else{shut('#sheet');shut('#cfg');shut('#help');shut('#howto')}}
   }
 },true);
 document.addEventListener('focusin',e=>{
