@@ -157,6 +157,30 @@ ol.steps b{color:var(--tx)}
 code{background:var(--card);padding:1px 5px;border-radius:5px;font-size:12px;color:var(--ac)}
 .empty{text-align:center;padding:70px 24px;color:var(--tx3)}
 .empty .ic{font-size:44px;margin-bottom:12px;opacity:.5}
+/* ---------- início estilo Netflix ---------- */
+.sec{display:flex;align-items:baseline;gap:9px;padding:20px 6px 10px}
+.sec h4{margin:0;font-size:18px;letter-spacing:-.3px;font-weight:700}
+.sec small{color:var(--tx3);font-size:12px}
+.sec:first-child{padding-top:10px}
+.rail{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;
+  padding:0 6px 2px;max-width:100%}
+.rail::-webkit-scrollbar{display:none}
+.rcard{flex:0 0 auto;width:140px;scroll-snap-align:start;min-width:0}
+.rcard .cv{width:140px;height:140px;border-radius:12px;overflow:hidden;display:grid;place-items:center;
+  font-size:40px;font-weight:800;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.rcard .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.rcard .an{font-size:13.5px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard .ac{font-size:11.5px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.rcard:active{opacity:.6}
+.rcard.wide{width:230px}
+.rcard.wide .cv{width:230px;height:130px}
+.rit{flex:0 0 auto;scroll-snap-align:start;width:160px;height:84px;border-radius:12px;position:relative;
+  overflow:hidden;display:flex;align-items:flex-end;padding:11px;font-weight:800;font-size:15px;color:#fff}
+.rit span{position:relative;z-index:2;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.rit i{position:absolute;inset:0;z-index:1;opacity:.95}
+.rit b{position:absolute;right:10px;top:9px;z-index:2;font-size:11px;font-weight:600;opacity:.85}
+.vazio{padding:50px 20px;text-align:center;color:var(--tx3);font-size:14px;line-height:1.6}
 /* ---------- álbuns ---------- */
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px;padding:14px 6px 4px;width:100%;max-width:100%}
 .acard{min-width:0;max-width:100%;overflow:hidden}
@@ -305,7 +329,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 8</b> <span style="color:var(--tx3)">— álbum = pasta do Drive</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 9</b> <span style="color:var(--tx3)">— tela de início e ritmos</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -410,9 +434,14 @@ let cfg=store.get('cfg',{folder:'1zeAzIRyxSR6mSEtVMNUL6kaihWdpjTwx',key:'',rec:t
 let tracks=store.get('tracks',[]);
 let offline=new Set(store.get('offline',[]));
 let lists=store.get('lists',[]);
+let ritmos=store.get('ritmos',{});
+let tocadas=store.get('tocadas',[]);
+const RITMOS=['Funk','Trap','Rap','Sertanejo','Pagode','Samba','MPB','Rock','Pop','Gospel','Eletrônica','Reggae','Anime','Clássica','Internacional'];
+const ritmoDe=t=>ritmos[t.album]||'';
+function salvaRitmos(){store.set('ritmos',ritmos);$('#chips').dataset.n=''}
 let primeiroSync=true;
 const noArt=new Set(store.get('noart',[]));
-let st={i:-1,playing:false,shuf:store.get('shuf',false),rep:store.get('rep',0),queue:[],filter:'all',q:''};
+let st={i:-1,playing:false,shuf:store.get('shuf',false),rep:store.get('rep',0),queue:[],filter:'home',q:''};
 const artMem=new Map();
 const artPend=new Map();
 let artObs=null;
@@ -461,7 +490,7 @@ async function driveList(parent,path,out,depth,imgs){
   do{
     const p=new URLSearchParams({
       q:"'"+parent+"' in parents and trashed=false",
-      key:cfg.key,fields:'nextPageToken,files(id,name,mimeType,size)',
+      key:cfg.key,fields:'nextPageToken,files(id,name,mimeType,size,createdTime)',
       pageSize:'1000',orderBy:'folder,name_natural'
     });
     if(page)p.set('pageToken',page);
@@ -477,7 +506,7 @@ async function driveList(parent,path,out,depth,imgs){
         if(cfg.rec&&depth<4)await driveList(f.id,path?path+' / '+f.name:f.name,out,depth+1,imgs);
       }else if((f.mimeType||'').startsWith('audio/')||AUDIO_EXT.test(f.name)){
         const m=parseName(f.name);
-        out.push({id:f.id,name:f.name,title:m.title,artist:m.artist,album:path||'Raiz',p:path,size:+f.size||0,mime:f.mimeType||'audio/mpeg'});
+        out.push({id:f.id,name:f.name,title:m.title,artist:m.artist,album:path||'Raiz',p:path,size:+f.size||0,mime:f.mimeType||'audio/mpeg',ts:Date.parse(f.createdTime||'')||0});
       }else if((f.mimeType||'').startsWith('image/')||IMG_EXT.test(f.name)){
         imgs.push({id:f.id,p:path,base:semExt(f.name)});
       }
@@ -497,10 +526,6 @@ async function sync(quiet){
     const rank=x=>x.album==='Raiz'?0:1;
     out.sort((a,b)=>rank(a)-rank(b)||a.album.localeCompare(b.album,'pt')||a.name.localeCompare(b.name,'pt',{numeric:true}));
     tracks=out;store.set('tracks',tracks);
-    if(primeiroSync){
-      primeiroSync=false;
-      if(st.filter==='all'&&tracks.some(t=>t.album!=='Raiz'))st.filter='albums';
-    }
     render();
     if(!quiet){
       const comCapa=tracks.filter(t=>t.img).length;
@@ -665,6 +690,13 @@ function readID3(b){
 
 /* ---------- render ---------- */
 function curAlbum(){return st.filter.startsWith('alb:')?st.filter.slice(4):null}
+function curRitmo(){return st.filter.startsWith('rit:')?st.filter.slice(4):null}
+function ritmosDaBiblioteca(){
+  const m=new Map();
+  tracks.forEach(t=>{const r=ritmoDe(t);if(!r)return;if(!m.has(r))m.set(r,[]);m.get(r).push(t)});
+  return [...m.entries()].map(([nome,ts])=>({nome,ts})).sort((a,b)=>b.ts.length-a.ts.length);
+}
+const lancamentos=()=>tracks.filter(t=>t.ts).sort((a,b)=>b.ts-a.ts).slice(0,16);
 function albunsDaBiblioteca(){
   const m=new Map();
   tracks.forEach(t=>{if(!m.has(t.album))m.set(t.album,[]);m.get(t.album).push(t)});
@@ -686,10 +718,11 @@ function visible(){
     const by=new Map(tracks.map(t=>[t.id,t]));
     return pl.ids.map(id=>by.get(id)).filter(t=>t&&match(t));
   }
-  const alb=curAlbum();
+  const alb=curAlbum(),ri=curRitmo();
   return tracks.filter(t=>{
     if(st.filter==='off'&&!offline.has(t.id))return false;
     if(alb&&t.album!==alb)return false;
+    if(ri&&ritmoDe(t)!==ri)return false;
     return match(t);
   });
 }
@@ -722,8 +755,8 @@ function render(){
   if(artObs){artObs.disconnect();artObs=null}
   const albums=[...new Set(tracks.map(t=>t.album))];
   const ch=$('#chips');
-  const chipAtivo=st.filter.startsWith('alb:')?'albums':st.filter;
-  const key=albums.length+'|'+chipAtivo+'|'+offline.size+'|'+lists.map(l=>l.id+l.name+l.ids.length).join(',');
+  const chipAtivo=st.filter.startsWith('alb:')?'albums':(st.filter.startsWith('rit:')?'ritmos':st.filter);
+  const key=albums.length+'|'+chipAtivo+'|'+offline.size+'|'+ritmosDaBiblioteca().length+'|'+lists.map(l=>l.id+l.name+l.ids.length).join(',');
   if(ch.dataset.n!==key){
     ch.dataset.n=key;
     ch.innerHTML='';
@@ -734,8 +767,9 @@ function render(){
       b.onclick=()=>{if(v==='+new'){newPlaylist();return}st.filter=v;ch.dataset.n='';render()};
       ch.appendChild(b);
     };
-    mk('Todas','all');
-    if(albums.some(a=>a!=='Raiz'))mk('Álbuns','albums');
+    mk('Início','home');
+    mk('Álbuns','albums');
+    if(ritmosDaBiblioteca().length)mk('Ritmos','ritmos');
     if(offline.size)mk('Offline ('+offline.size+')','off');
     lists.forEach(l=>mk(l.name,'pl:'+l.id,'pl'));
     mk('+ Playlist','+new','pl');
@@ -746,6 +780,29 @@ function render(){
     list.innerHTML='<div class="empty"><div class="ic">♫</div><div style="font-weight:600;color:var(--tx2);margin-bottom:6px">Nada por aqui ainda</div><div style="font-size:13.5px">Conecte sua pasta do Drive nas configurações.</div></div>';
     const b=document.createElement('button');b.className='go';b.style.maxWidth='260px';b.style.margin='18px auto 0';b.textContent='Configurar agora';b.onclick=openCfg;
     list.querySelector('.empty').appendChild(b);
+    return;
+  }
+  // INÍCIO
+  if(st.filter==='home'&&!st.q){
+    list.innerHTML='';
+    list.appendChild(telaInicio());
+    aquecerCapas();
+    return;
+  }
+  // grade de ritmos
+  if(st.filter==='ritmos'&&!st.q){
+    list.innerHTML='';
+    const g=document.createElement('div');g.className='grid';
+    ritmosDaBiblioteca().forEach(r=>{
+      const c=document.createElement('div');c.className='acard';
+      c.appendChild(artBox(capaDoAlbum(r.ts),'cv'));
+      const n=document.createElement('div');n.className='an';n.textContent=r.nome;c.appendChild(n);
+      const q=document.createElement('div');q.className='ac';q.textContent=r.ts.length+(r.ts.length===1?' música':' músicas');c.appendChild(q);
+      c.onclick=()=>{st.filter='rit:'+r.nome;render();list.scrollTop=0};
+      g.appendChild(c);
+    });
+    list.appendChild(g);
+    aquecerCapas();
     return;
   }
   // grade de álbuns
@@ -776,8 +833,8 @@ function render(){
   let lastAlbum=null;
   const frag=document.createDocumentFragment();
   if(pl)frag.appendChild(plBar(pl,v.length));
-  const alb=curAlbum();
-  if(alb&&!st.q)frag.appendChild(albumHero(alb,v));
+  const alb=curAlbum()||curRitmo();
+  if(alb&&!st.q)frag.appendChild(albumHero(alb,v,curRitmo()?'ritmos':'albums'));
   v.forEach(t=>{
     if(!pl&&!alb&&st.filter==='all'&&!st.q&&t.album!==lastAlbum&&albums.length>1){
       lastAlbum=t.album;
@@ -812,11 +869,131 @@ function render(){
   aquecerCapas();
 }
 
-function albumHero(nome,faixas){
+function secao(titulo,extra){
+  const d=document.createElement('div');d.className='sec';
+  const h=document.createElement('h4');h.textContent=titulo;d.appendChild(h);
+  if(extra){const s2=document.createElement('small');s2.textContent=extra;d.appendChild(s2)}
+  return d;
+}
+function trilho(){const d=document.createElement('div');d.className='rail';return d}
+function cardFaixa(t,fila){
+  const c=document.createElement('div');c.className='rcard';
+  c.appendChild(artBox(t,'cv'));
+  const n=document.createElement('div');n.className='an';n.textContent=t.title;c.appendChild(n);
+  const a=document.createElement('div');a.className='ac';a.textContent=t.artist||nomeAlbum(t.album);c.appendChild(a);
+  c.onclick=()=>{st.queue=fila.slice();st.i=st.queue.findIndex(x=>x.id===t.id);load()};
+  return c;
+}
+function cardGrupo(nome,faixas,aoTocar){
+  const c=document.createElement('div');c.className='rcard';
+  c.appendChild(artBox(capaDoAlbum(faixas),'cv'));
+  const n=document.createElement('div');n.className='an';n.textContent=nomeAlbum(nome);c.appendChild(n);
+  const a=document.createElement('div');a.className='ac';a.textContent=faixas.length+(faixas.length===1?' música':' músicas');c.appendChild(a);
+  c.onclick=aoTocar;
+  return c;
+}
+function telaInicio(){
+  const w=document.createElement('div');
+  const hora=new Date().getHours();
+  const saud=hora<5?'Boa madrugada':hora<12?'Bom dia':hora<18?'Boa tarde':'Boa noite';
+  w.appendChild(secao(saud,tracks.length+' músicas na biblioteca'));
+
+  // continuar ouvindo
+  const by=new Map(tracks.map(t=>[t.id,t]));
+  const recentes=tocadas.map(id=>by.get(id)).filter(Boolean).slice(0,12);
+  if(recentes.length){
+    w.appendChild(secao('Continuar ouvindo'));
+    const r=trilho();recentes.forEach(t=>r.appendChild(cardFaixa(t,recentes)));w.appendChild(r);
+  }
+
+  // lançamentos
+  const novas=lancamentos();
+  if(novas.length){
+    w.appendChild(secao('Lançamentos','adicionadas recentemente'));
+    const r=trilho();novas.forEach(t=>r.appendChild(cardFaixa(t,novas)));w.appendChild(r);
+  }
+
+  // álbuns
+  const albs=albunsDaBiblioteca();
+  if(albs.length){
+    w.appendChild(secao('Seus álbuns',albs.length+(albs.length===1?' pasta':' pastas')));
+    const r=trilho();
+    albs.forEach(a=>r.appendChild(cardGrupo(a.nome,a.ts,()=>{st.filter='alb:'+a.nome;render();$('#list').scrollTop=0})));
+    w.appendChild(r);
+  }
+
+  // ritmos
+  const rits=ritmosDaBiblioteca();
+  w.appendChild(secao('Ritmos',rits.length?'':'defina o ritmo de cada álbum'));
+  const rr=trilho();
+  rits.forEach(x=>{
+    const c=document.createElement('div');c.className='rit';
+    const i=document.createElement('i');i.style.background=grad(x.nome+x.nome);c.appendChild(i);
+    const sp=document.createElement('span');sp.textContent=x.nome;c.appendChild(sp);
+    const b=document.createElement('b');b.textContent=x.ts.length;c.appendChild(b);
+    c.onclick=()=>{st.filter='rit:'+x.nome;render();$('#list').scrollTop=0};
+    rr.appendChild(c);
+  });
+  const add=document.createElement('div');add.className='rit';
+  add.style.background='var(--card)';add.style.border='1px dashed var(--line)';
+  add.innerHTML='<span style="opacity:.8">+ Definir ritmo</span>';
+  add.onclick=escolheAlbumParaRitmo;
+  rr.appendChild(add);
+  w.appendChild(rr);
+
+  // playlists
+  if(lists.length){
+    w.appendChild(secao('Suas playlists'));
+    const r=trilho();
+    lists.forEach(l=>{
+      const fx=l.ids.map(id=>by.get(id)).filter(Boolean);
+      r.appendChild(cardGrupo(l.name,fx.length?fx:[{id:'x',title:l.name,album:l.name}],()=>{st.filter='pl:'+l.id;render();$('#list').scrollTop=0}));
+    });
+    w.appendChild(r);
+  }
+
+  // offline
+  if(offline.size){
+    const fx=tracks.filter(t=>offline.has(t.id));
+    w.appendChild(secao('Baixadas no aparelho',fx.length+' disponíveis sem internet'));
+    const r=trilho();fx.slice(0,16).forEach(t=>r.appendChild(cardFaixa(t,fx)));w.appendChild(r);
+  }
+
+  if(!tracks.length){
+    const v=document.createElement('div');v.className='vazio';
+    v.textContent='Nenhuma música ainda. Configure a pasta do Drive em ⚙ e toque em ⟳.';
+    w.appendChild(v);
+  }
+  return w;
+}
+function escolheAlbumParaRitmo(){
+  const albs=albunsDaBiblioteca();
+  if(!albs.length){toast('Nenhum álbum ainda');return}
+  sheetMenu('Definir ritmo de qual álbum?',albs.map(a=>({
+    icon:IC.star,
+    label:nomeAlbum(a.nome)+(ritmos[a.nome]?'  · '+ritmos[a.nome]:''),
+    fn:()=>defineRitmo(a.nome)
+  })));
+}
+function defineRitmo(album){
+  const itens=RITMOS.map(r=>({
+    icon:IC.star,
+    label:r+(ritmos[album]===r?'  ✓':''),
+    fn:()=>{ritmos[album]=r;salvaRitmos();render();toast(nomeAlbum(album)+' → '+r)}
+  }));
+  itens.push({icon:IC.plus,label:'Outro ritmo…',fn:()=>ask('Nome do ritmo','Ex.: Brega Funk','','Salvar',n=>{
+    ritmos[album]=n;salvaRitmos();render();toast(nomeAlbum(album)+' → '+n);
+  })});
+  if(ritmos[album])itens.push({icon:IC.xx,label:'Tirar o ritmo',danger:true,fn:()=>{
+    delete ritmos[album];salvaRitmos();render();toast('Ritmo removido');
+  }});
+  sheetMenu('Ritmo de '+nomeAlbum(album),itens);
+}
+function albumHero(nome,faixas,voltarPara){
   const wrap=document.createElement('div');
   const back=document.createElement('div');back.className='backb';
-  back.innerHTML=IC.dn+'<span>Álbuns</span>';
-  back.onclick=()=>{st.filter='albums';render()};
+  back.innerHTML=IC.dn+'<span>'+(voltarPara==='ritmos'?'Ritmos':'Álbuns')+'</span>';
+  back.onclick=()=>{st.filter=voltarPara||'albums';render()};
   wrap.appendChild(back);
   const h=document.createElement('div');h.className='hero';
   h.appendChild(artBox(capaDoAlbum(faixas),'cv'));
@@ -834,6 +1011,7 @@ function albumHero(nome,faixas){
   b.appendChild(pb);
   const mo=document.createElement('button');mo.textContent='⋯';
   mo.onclick=()=>sheetMenu(nomeAlbum(nome),[
+    ...(curRitmo()?[]:[{icon:IC.star,label:'Definir ritmo'+(ritmos[nome]?' (hoje: '+ritmos[nome]+')':''),fn:()=>defineRitmo(nome)}]),
     {icon:IC.star,label:'Salvar como playlist',fn:()=>ask('Nome da playlist','',nomeAlbum(nome),'Criar',n2=>{
       lists.push({id:'p'+Date.now().toString(36),name:n2,ids:faixas.map(f=>f.id)});
       saveLists();render();toast('Playlist criada com '+faixas.length+' músicas');
@@ -978,6 +1156,8 @@ function load(){
   paint();
   $('#bar').classList.add('up');
   store.set('last',t.id);
+  tocadas=[t.id].concat(tocadas.filter(x=>x!==t.id)).slice(0,20);
+  store.set('tocadas',tocadas);
 }
 function toggle(){
   if(!cur()){const v=visible();if(v.length)playTrack(v[0]);return}

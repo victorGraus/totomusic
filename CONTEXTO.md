@@ -98,6 +98,20 @@ foram espalhadas em álbuns inventados. Foi revertido. **Não repetir.** Agrupar
 automaticamente por artista, gênero ou álbum detectado só se o usuário pedir
 explicitamente, e nunca substituindo a pasta.
 
+### Navegação (v9)
+
+Tela de **Início** no estilo Netflix, com faixas horizontais: saudação pela hora
+do dia, "Continuar ouvindo" (últimas 20 tocadas, guardadas no aparelho),
+"Lançamentos" (ordenado por `createdTime` do Drive), "Seus álbuns", "Ritmos",
+"Suas playlists" e "Baixadas no aparelho". As abas são **Início · Álbuns ·
+Ritmos · Offline · playlists**. Não existe mais a aba "Todas": com biblioteca
+grande ela virava uma lista infinita. A busca continua varrendo tudo.
+
+**Ritmos** são definidos pelo usuário, nunca detectados: ele escolhe o ritmo de
+cada álbum (pasta) num menu com Funk, Trap, Rap, Sertanejo, Pagode, Samba, MPB,
+Rock, Pop, Gospel, Eletrônica, Reggae, Anime, Clássica, Internacional, ou um
+nome próprio. Fica em `localStorage`, mapeado por nome de pasta.
+
 ### Capas, em ordem de prioridade
 
 1. Imagem na mesma pasta com o **mesmo nome do arquivo de música**
