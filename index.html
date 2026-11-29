@@ -329,7 +329,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 9</b> <span style="color:var(--tx3)">— tela de início e ritmos</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 10</b> <span style="color:var(--tx3)">— diagnóstico de falha ao tocar</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -1152,6 +1152,7 @@ function playTrack(t){
 function load(){
   const t=cur();if(!t)return;
   au.src=url(t);
+  vigiaTravamento(t);
   au.play().then(()=>{st.playing=true;paint()}).catch(e=>{st.playing=false;paint();toast('Toque no ▶ para tocar')});
   paint();
   $('#bar').classList.add('up');
@@ -1215,11 +1216,39 @@ function paint(){
 au.addEventListener('play',()=>{st.playing=true;paint()});
 au.addEventListener('pause',()=>{st.playing=false;paint()});
 au.addEventListener('ended',()=>next(true));
-au.addEventListener('error',()=>{
-  if(!cur())return;
-  toast('Não deu pra tocar "'+cur().title+'". Formato ou permissão da pasta.',3800);
+let avisouPerm=false;
+async function porQueFalhou(t){
+  try{
+    const r=await fetch(url(t),{headers:{Range:'bytes=0-1'}});
+    if(r.ok)return 'o arquivo abriu, mas o iPhone não tocou esse formato (OGG e OPUS não funcionam no Safari)';
+    let msg='';
+    try{const j=await r.json();msg=(j.error&&j.error.message)||''}catch(e){}
+    if(r.status===403||r.status===404){
+      if(!avisouPerm){
+        avisouPerm=true;
+        setTimeout(()=>toast('Abra a pasta no Drive → Compartilhar → Qualquer pessoa com o link → troque Editor por LEITOR',9000),6500);
+      }
+      return 'o Drive recusou (erro '+r.status+')'+(msg?': '+msg:'');
+    }
+    return 'o Drive respondeu erro '+r.status+(msg?': '+msg:'');
+  }catch(e){return 'não houve resposta do Drive (sem internet?)'}
+}
+au.addEventListener('error',async()=>{
+  const t=cur();if(!t)return;
+  toast('Não deu pra tocar "'+t.title+'"…',2500);
+  toast('Não deu pra tocar "'+t.title+'": '+(await porQueFalhou(t)),7000);
 });
+let vigia=null;
+function vigiaTravamento(t){
+  clearTimeout(vigia);
+  vigia=setTimeout(async()=>{
+    if(!cur()||cur().id!==t.id)return;
+    if(au.paused||au.currentTime>0.2)return;
+    toast('Travou em 0:00: '+(await porQueFalhou(t)),7000);
+  },9000);
+}
 au.addEventListener('loadedmetadata',()=>{$('#tTot').textContent=fmt(au.duration)});
+au.addEventListener('playing',()=>{if(au.currentTime>0.2)clearTimeout(vigia)});
 au.addEventListener('timeupdate',()=>{
   const d=au.duration||0;
   if(!seeking){
