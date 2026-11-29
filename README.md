@@ -42,3 +42,22 @@ Abra pelo ícone criado (não pelo Safari) para rodar em tela cheia com controle
   4. Capa oficial pelo catálogo do iTunes
   Vale jpg, png, webp e heic. Depois de mexer nas imagens, toque em ⟳. Tudo fica em cache, então aparece offline e na tela de bloqueio.
 - Cotas da Drive API no plano gratuito são altíssimas para uso pessoal.
+
+## Instalar na TV LG (webOS)
+
+O arquivo `dist/com.totomusic.app_1.0.0_all.ipk` é um app webOS que abre o
+TotoMusic hospedado. Como ele só aponta para o endereço, **nunca precisa ser
+reinstalado**: toda atualização do app chega sozinha.
+
+1. Na TV: LG Content Store → procure **Developer Mode** → instale, abra e entre
+   com uma conta de desenvolvedor LG (grátis em developer.lge.com). Ligue o
+   **Dev Mode**; a TV reinicia e passa a mostrar o IP e a *passphrase*.
+2. No PC, na mesma rede: instale o **webOS Dev Manager**
+   (github.com/webosbrew/dev-manager-desktop) ou o CLI
+   `npm i -g @webosose/ares-cli`.
+3. Adicione a TV (IP + passphrase) e instale o `.ipk`.
+4. O ícone aparece na barra de apps da TV.
+
+O Dev Mode da LG expira em cerca de 50 horas; o próprio app Developer Mode tem
+o botão de renovar. Para não expirar nunca, o caminho é o homebrew da webOS
+(webosbrew.org), que depende do modelo da TV.
