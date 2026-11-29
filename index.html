@@ -224,36 +224,14 @@ code{background:var(--card);padding:1px 5px;border-radius:5px;font-size:12px;col
 .steps2 .c small{display:block;color:var(--tx3);font-size:12.5px;margin-top:3px}
 .steps2 svg{display:inline-block;width:17px;height:17px;vertical-align:-3px;fill:var(--ac)}
 /* ---------- modo TV (webOS) ---------- */
-html.tv{zoom:1.6}
-html.tv body{font-size:16px}
+html.zoomtv{zoom:1.6}
 html.tv .inst{display:none !important}
-html.tv .app{max-width:100%}
-html.tv .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 18px}
-html.tv .rcard{width:180px}
-html.tv .rcard .cv{width:180px;height:180px;font-size:46px}
-html.tv .rit{width:220px;height:110px;font-size:19px}
-html.tv .sec{padding:26px 10px 12px}
-html.tv .sec h4{font-size:25px}
-html.tv .sec small{font-size:14px}
-html.tv .chip{padding:11px 20px;font-size:16.5px}
-html.tv .search{height:52px}
-html.tv .search input{font-size:18px}
-html.tv .brand h1{font-size:24px}
-html.tv .logo{width:38px;height:38px}
-html.tv .ibtn{width:48px;height:48px;font-size:21px}
+html.tv .inst{display:none !important}
 html.tv .row{padding:12px 10px}
-html.tv .art{width:64px;height:64px}
-html.tv .nm{font-size:18px}
-html.tv .sub{font-size:14.5px}
-html.tv .dl,html.tv .more{width:44px;height:44px;font-size:20px}
-html.tv .bar{height:92px}
-html.tv .bar .art{width:62px;height:62px}
-html.tv .pbtn{width:54px;height:54px;font-size:20px}
-html.tv .hero .cv{width:300px;height:300px;max-width:300px;max-height:300px}
-html.tv .hero h3{font-size:28px}
-html.tv .big .box{width:360px;height:360px;max-width:360px;max-height:360px}
-html.tv .acts{max-width:700px}
-html.tv .acts .grp button{padding:18px 20px;font-size:18px}
+html.tv .dl,html.tv .more{width:42px;height:42px}
+html.tv .ibtn{width:46px;height:46px}
+html.tv .bar{height:84px}
+html.tv .bar .art{width:58px;height:58px}
 /* ---------- telas grandes: TV e computador ---------- */
 @media (min-width:760px){
   .app{max-width:1180px;margin:0 auto;width:100%}
@@ -389,7 +367,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 17</b> <span style="color:var(--tx3)">— TV ampliada e configuração pelo atalho</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 18</b> <span style="color:var(--tx3)">— setas do controle e player na TV</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -463,11 +441,24 @@ try{
   var _ehTV=/Web0S|webOS|SmartTV|NetCast|LG Browser|Large Screen|AppleTV|Tizen|HbbTV|BRAVIA/i.test(_ua);
   var _semToque=!('ontouchstart' in window)&&!(navigator.maxTouchPoints>0);
   var _grande=Math.max(screen.width||0,window.innerWidth||0)>=1280;
-  if(_forcado||_ehTV||(_grande&&_semToque)){
+  function ligaTV(){
     document.documentElement.className+=' tv';
+    // amplia pela viewport: a pagina passa a ter 1200px logicos numa tela de TV,
+    // entao tudo fica maior sem quebrar os elementos de posicao fixa
+    try{
+      var mv=document.querySelector('meta[name=viewport]');
+      if(mv)mv.setAttribute('content','width=1200,initial-scale=1');
+      setTimeout(function(){
+        if((window.innerWidth||0)>1500)  // a TV ignorou a viewport: usa zoom
+          document.documentElement.className+=' zoomtv';
+      },80);
+    }catch(e){}
+  }
+  if(_forcado||_ehTV||(_grande&&_semToque)){
+    ligaTV();
     try{localStorage.setItem('toto.tv','1')}catch(e){}
   }else if(localStorage.getItem('toto.tv')==='1'){
-    document.documentElement.className+=' tv';
+    ligaTV();
   }
 }catch(e){}
 
@@ -1419,7 +1410,11 @@ async function undownload(t,btn){
 }
 
 /* ---------- UI ---------- */
-const open=el=>$(el).classList.add('up'), shut=el=>$(el).classList.remove('up');
+const open=el=>{
+  $(el).classList.add('up');
+  if(el==='#sheet')setTimeout(()=>{try{$('#bPlay').focus()}catch(e){}},80);
+};
+const shut=el=>$(el).classList.remove('up');
 function openCfg(){
   const comImg=tracks.filter(t=>t.img).length;
   $('#diag').innerHTML='<b style="color:var(--tx)">'+tracks.length+'</b> música'+(tracks.length===1?'':'s')+' na lista · <b style="color:'+(comImg?'#3ddc84':'#ff6b6b')+'">'+comImg+'</b> com imagem na pasta do Drive'+(comImg?'':'<br>Se você já pôs a imagem lá, toque em ⟳ para reler a pasta.');
@@ -1462,6 +1457,14 @@ $('#q').oninput=e=>{st.q=e.target.value;$('#bClr').style.display=st.q?'grid':'no
 $('#bClr').onclick=()=>{$('#q').value='';st.q='';$('#bClr').style.display='none';render();$('#q').blur()};
 $('#barMeta').onclick=()=>open('#sheet');
 $('#barArt').onclick=()=>open('#sheet');
+$('#bar').tabIndex=0;
+$('#bar').addEventListener('click',e=>{
+  if(e.target.closest&&e.target.closest('button'))return;
+  open('#sheet');
+});
+$('#bar').addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.keyCode===13){e.preventDefault();open('#sheet')}
+});
 $('#sDown').onclick=()=>shut('#sheet');
 $('#barPlay').onclick=toggle;$('#bPlay').onclick=toggle;
 $('#barNext').onclick=()=>next(false);$('#bNext').onclick=()=>next(false);
@@ -1481,9 +1484,71 @@ $('#sheet').addEventListener('touchend',e=>{
   if(y0!=null&&e.changedTouches[0].clientY-y0>90)shut('#sheet');
   y0=null;
 },{passive:true});
+/* ---------- navegação pelas setas do controle da TV ---------- */
+function focaveis(){
+  const sel='button:not([disabled]),input,[tabindex="0"]';
+  const barra=document.getElementById('bar');
+  const alt=window.innerHeight||800, larg=window.innerWidth||1200;
+  return [].slice.call(document.querySelectorAll(sel)).filter(el=>{
+    const r=el.getBoundingClientRect();
+    if(r.width<6||r.height<6)return false;
+    // barra do player escondida não entra na navegação
+    if(barra&&barra.contains(el)&&barra.className.indexOf('up')<0)return false;
+    // nada muito fora da tela
+    if(r.bottom<-8||r.top>alt*1.6||r.right<-8||r.left>larg+8)return false;
+    const painel=el.closest?el.closest('.pane,.sheet,.acts,.modal'):null;
+    if(painel&&painel.className.indexOf('up')<0)return false;
+    // se algum painel está aberto, só o que está dentro dele conta
+    const aberto=document.querySelector('.pane.up,.sheet.up,.acts.up,.modal.up');
+    if(aberto&&!aberto.contains(el))return false;
+    return true;
+  });
+}
+function navega(dir){
+  const lista=focaveis();
+  if(!lista.length)return;
+  const a=document.activeElement;
+  if(!a||a===document.body||lista.indexOf(a)<0){lista[0].focus();return}
+  const ra=a.getBoundingClientRect(),cx=ra.left+ra.width/2,cy=ra.top+ra.height/2;
+  let melhor=null,custoMin=Infinity;
+  lista.forEach(el=>{
+    if(el===a)return;
+    const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+    const dx=x-cx,dy=y-cy;
+    let p,sec;
+    if(dir==='right'){if(dx<=8)return;p=dx;sec=Math.abs(dy)}
+    else if(dir==='left'){if(dx>=-8)return;p=-dx;sec=Math.abs(dy)}
+    else if(dir==='down'){if(dy<=8)return;p=dy;sec=Math.abs(dx)}
+    else{if(dy>=-8)return;p=-dy;sec=Math.abs(dx)}
+    const custo=p+sec*2.5;
+    if(custo<custoMin){custoMin=custo;melhor=el}
+  });
+  if(melhor){
+    melhor.focus();
+    try{melhor.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(document.documentElement.className.indexOf('tv')<0)return;
+  const alvo=e.target;
+  // dentro de campo de texto ou da barra de progresso, as setas são do próprio controle
+  if(alvo&&(alvo.tagName==='INPUT'))return;
+  const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
+  const d=m[e.key]||{38:'up',40:'down',37:'left',39:'right'}[e.keyCode];
+  if(!d)return;
+  e.preventDefault();
+  navega(d);
+},true);
+// botão Voltar do controle da LG fecha o que estiver aberto
+document.addEventListener('keydown',e=>{
+  if(e.keyCode===461||e.key==='GoBack'||e.key==='BrowserBack'){
+    const aberto=document.querySelector('.acts.up,.modal.up,.pane.up,.sheet.up');
+    if(aberto){e.preventDefault();closeMenu();closeModal();shut('#sheet');shut('#cfg');shut('#help');shut('#howto')}
+  }
+},true);
 document.addEventListener('focusin',e=>{
   const t=e.target;
-  if(t&&t.scrollIntoView&&/row|acard|rcard|rit|chip/.test(t.className||'')){
+  if(t&&t.scrollIntoView&&/row|acard|rcard|rit|chip|bar/.test(t.className||'')){
     try{t.scrollIntoView({block:'nearest',inline:'nearest'})}catch(err){t.scrollIntoView()}
   }
 });
@@ -1574,6 +1639,9 @@ $('#bSync').innerHTML=IC.refresh;$('#bShuf').innerHTML=IC.shuffle;
 $('#bRep').innerHTML=IC.rep;$('#sDl').innerHTML=IC.down;$('#sAdd').innerHTML=IC.plus;
 $('#barPlay').innerHTML=IC.play;$('#bPlay').innerHTML=IC.play;
 render();
+if(document.documentElement.className.indexOf('tv')>-1){
+  setTimeout(()=>{try{const c=document.querySelector('.chip');if(c)c.focus()}catch(e){}},500);
+}
 if(!instalado())setTimeout(mostraFaixa,900);
 if(tracks.length){
   const last=store.get('last',null);
