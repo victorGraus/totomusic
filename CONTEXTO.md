@@ -54,6 +54,19 @@ precisa conhecer todas, ou vai repetir os mesmos becos sem saída.
    `capabilities.canMoveItemWithinDrive` antes de tentar.
 8. **A API de busca da Apple (iTunes) tem limite de consultas.** Precisa de fila
    e de recuo em 403/429.
+9. **O Google bloqueia a rede inteira por excesso de downloads.** Baixar muitos
+   arquivos do Drive em sequência faz o Google responder 403 com uma página
+   "your computer or network may be sending automated queries" — e o bloqueio
+   vale para o IP, não para a conta nem para a chave. Sintoma enganoso: listar
+   a pasta continua funcionando, mas tocar e baixar param. Teste decisivo:
+   abrir o endereço do arquivo direto no navegador e **ler a página de erro**,
+   em vez de confiar no `fetch`, que só devolve "Failed to fetch" porque a
+   resposta de erro não traz CORS. Para confirmar que é a rede, basta testar
+   pelos dados móveis: em outro IP funciona na hora. Por isso o app faz o
+   mínimo de pedidos ao Drive: listar a pasta e tocar a música, nada além.
+10. **`drive.google.com/uc?export=download` não serve mais arquivo anônimo.**
+   Falha até para imagem pública. O endereço que funciona sem chave e sem CORS
+   é `drive.google.com/thumbnail?id=<ID>&sz=w600`, mas só para imagens.
 
 ---
 
@@ -206,6 +219,16 @@ Vale conhecer, porque três deles não eram óbvios:
   bloqueio de deslocamento horizontal na página e na lista.
 - **Fila de capas segurava também as imagens da pasta**, que não têm limite
   nenhum. Separadas.
+- **O app derrubou o próprio acesso ao Drive.** Para montar as capas de 181
+  faixas ele baixava a imagem inteira da pasta por faixa e mais 256 KB de cada
+  MP3 para ler a tag ID3, e cada sincronização recomeçava tudo — centenas de
+  downloads em sequência, até o Google bloquear a rede (ver restrição 9). A
+  capa da pasta passou a ser a miniatura pública, usada direto na tag `img`,
+  sem download, e a leitura de ID3 foi removida.
+- **O Safari não refaz requisição de mídia dentro do service worker**
+  (`FetchEvent.respondWith received an error: TypeError: Load failed`). O
+  worker só pode chamar `respondWith` para o que está mesmo em cache; tudo que
+  vai à rede precisa passar sem interceptação.
 
 ---
 
