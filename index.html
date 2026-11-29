@@ -329,7 +329,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 11</b> <span style="color:var(--tx3)">— capa à prova de falha e ⟳ que recomeça</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 12</b> <span style="color:var(--tx3)">— correção do service worker (áudio)</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -1291,6 +1291,12 @@ if('mediaSession'in navigator){
 
 /* ---------- offline ---------- */
 const CACHE='toto-audio-v1';
+function avisaSW(){
+  try{
+    const c=navigator.serviceWorker&&navigator.serviceWorker.controller;
+    if(c)c.postMessage({tipo:'offline',ids:[...offline]});
+  }catch(e){}
+}
 async function download(t,btn,quiet){
   if(!('caches'in window)){toast('Este navegador não guarda offline');return}
   if(btn){btn.className='dl busy';btn.innerHTML='<span class="spin"></span>'}
@@ -1300,7 +1306,7 @@ async function download(t,btn,quiet){
     const blob=await r.blob();
     const c=await caches.open(CACHE);
     await c.put(new Request('/__audio/'+t.id),new Response(blob,{headers:{'Content-Type':t.mime||'audio/mpeg','Content-Length':String(blob.size)}}));
-    offline.add(t.id);store.set('offline',[...offline]);
+    offline.add(t.id);store.set('offline',[...offline]);avisaSW();
     if(btn){btn.className='dl ok';btn.innerHTML=IC.check}
     $('#chips').dataset.n='';
     if(!quiet){render();paint();toast('Salvo no aparelho')}
@@ -1311,7 +1317,7 @@ async function download(t,btn,quiet){
 }
 async function undownload(t,btn){
   try{const c=await caches.open(CACHE);await c.delete(new Request('/__audio/'+t.id))}catch(e){}
-  offline.delete(t.id);store.set('offline',[...offline]);
+  offline.delete(t.id);store.set('offline',[...offline]);avisaSW();
   if(btn){btn.className='dl';btn.innerHTML=IC.down}
   $('#chips').dataset.n='';render();paint();
 }
@@ -1340,7 +1346,7 @@ $('#cfgSave').onclick=()=>{
 };
 $('#cfgWipe').onclick=async()=>{
   try{await caches.delete(CACHE)}catch(e){}
-  offline=new Set();store.set('offline',[]);
+  offline=new Set();store.set('offline',[]);avisaSW();
   $('#chips').dataset.n='';if(st.filter==='off')st.filter='all';
   render();toast('Downloads apagados');
 };
@@ -1471,9 +1477,10 @@ else if(navigator.onLine)sync(true);
 if('serviceWorker'in navigator&&location.protocol==='https:'){
   let recarregou=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(recarregou)return;recarregou=true;
+    if(recarregou)return;recarregou=true;avisaSW();
     setTimeout(()=>location.reload(),300);
   });
+  navigator.serviceWorker.ready.then(avisaSW).catch(()=>{});
   navigator.serviceWorker.register('sw.js').then(reg=>{
     const procurar=()=>{if(navigator.onLine)reg.update().catch(()=>{})};
     procurar();

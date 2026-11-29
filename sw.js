@@ -1,8 +1,24 @@
 /* TotoMusic service worker — app shell + audio offline com Range */
-const SHELL='toto-shell-v2';
+const SHELL='toto-shell-v3';
 const AUDIO='toto-audio-v1';
 const ARTC='toto-art-v1';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+
+let baixados=new Set();
+let listaPronta=false;
+async function carregaBaixados(){
+  try{
+    const c=await caches.open(AUDIO);
+    const ks=await c.keys();
+    baixados=new Set(ks.map(r=>{try{return new URL(r.url).pathname.replace('/__audio/','')}catch(e){return ''}}).filter(Boolean));
+  }catch(e){}
+  listaPronta=true;
+}
+carregaBaixados();
+self.addEventListener('message',e=>{
+  const d=e.data||{};
+  if(d.tipo==='offline'){baixados=new Set(d.ids||[]);listaPronta=true}
+});
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)).catch(()=>{}).then(()=>self.skipWaiting()));
@@ -13,6 +29,7 @@ self.addEventListener('activate',e=>{
     caches.keys()
       .then(k=>Promise.all(k.filter(n=>n!==SHELL&&n!==AUDIO&&n!==ARTC).map(n=>caches.delete(n))))
       .then(()=>self.clients.claim())
+      .then(carregaBaixados)
   );
 });
 
@@ -26,7 +43,7 @@ async function serveAudio(req,id){
   const cache=await caches.open(AUDIO);
   const hit=await cache.match(new Request('/__audio/'+id));
   if(!hit){
-    // não baixado: vai pra rede como veio
+    baixados.delete(id);
     return fetch(req);
   }
   const type=hit.headers.get('Content-Type')||'audio/mpeg';
@@ -60,7 +77,13 @@ self.addEventListener('fetch',e=>{
   // áudio do Drive
   if(u.hostname==='www.googleapis.com'&&u.pathname.indexOf('/drive/v3/files/')===0&&u.searchParams.get('alt')==='media'){
     const id=u.pathname.split('/drive/v3/files/')[1].split('/')[0];
-    if(id)e.respondWith(serveAudio(req,id).catch(()=>fetch(req)));
+    // IMPORTANTE: só assume a requisição quando o arquivo está mesmo no cache.
+    // O Safari não consegue refazer requisição de mídia dentro do service
+    // worker (TypeError: Load failed), então tudo que vai pra rede precisa
+    // passar direto, sem respondWith.
+    if(id&&listaPronta&&baixados.has(id)){
+      e.respondWith(serveAudio(req,id));
+    }
     return;
   }
 
