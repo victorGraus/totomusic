@@ -1,0 +1,250 @@
+# TotoMusic — contexto completo do projeto
+
+Documento de transferência: tudo que o app é, como foi construído, por que cada
+decisão foi tomada e o que já falhou. Serve como briefing para continuar o
+projeto em qualquer conversa, com qualquer IA, do zero.
+
+---
+
+## 1. O que é
+
+PWA pessoal de streaming de música. As músicas ficam numa pasta do Google Drive
+do usuário; o app lê a pasta, lista as faixas e toca direto do Drive. Sem
+intermediário, sem servidor próprio, sem custo, sem loja de aplicativos.
+
+Faz parte da "família Toto" de apps pessoais do usuário. Uso pessoal, sem
+comercialização.
+
+**Endereços**
+
+| Item | Valor |
+|---|---|
+| App no ar | https://victorgraus.github.io/totomusic/ |
+| Repositório | https://github.com/victorGraus/totomusic (público) |
+| Conta GitHub | victorGraus |
+| Pasta no Drive | ID `1zeAzIRyxSR6mSEtVMNUL6kaihWdpjTwx` |
+| Projeto Google Cloud | `totomusic` |
+| Hospedagem | GitHub Pages, branch `main`, pasta `/ (root)` |
+
+---
+
+## 2. Restrições que definiram o projeto
+
+Foram elas que eliminaram os caminhos mais óbvios. Quem continuar o projeto
+precisa conhecer todas, ou vai repetir os mesmos becos sem saída.
+
+1. **Sem os US$ 99 da Apple.** Logo, nada de app nativo iOS na App Store.
+   Resposta: PWA instalado por "Adicionar à Tela de Início".
+2. **A Apple não permite instalar PWA por botão no iOS.** Não existe
+   `beforeinstallprompt` no Safari. Em iPhone, o botão "Instalar" só pode abrir
+   um passo a passo. No Android e no desktop ele instala de verdade.
+3. **Em navegador que não é o Safari no iPhone** (Chrome iOS, navegador interno
+   do Instagram/WhatsApp) não existe forma nenhuma de instalar. O app detecta e
+   manda abrir no Safari.
+4. **Páginas hospedadas pela Claude (artifacts) não servem.** A CSP delas
+   bloqueia `fetch` para outros domínios e não permite service worker — o app
+   não conseguiria nem listar nem tocar nada do Drive. Por isso GitHub Pages.
+5. **Precisa ser HTTPS.** Service worker e instalação não funcionam em `file://`
+   nem em HTTP.
+6. **O Safari não toca OGG nem OPUS.** Formatos que funcionam: MP3, M4A/AAC,
+   WAV, FLAC, ALAC.
+7. **Arquivos de outro dono no Drive não podem ser movidos nem renomeados**,
+   mesmo que a pasta onde estão esteja compartilhada como editor. Quem manda é a
+   conta que criou o arquivo. Verificar sempre `capabilities.canEdit` e
+   `capabilities.canMoveItemWithinDrive` antes de tentar.
+8. **A API de busca da Apple (iTunes) tem limite de consultas.** Precisa de fila
+   e de recuo em 403/429.
+
+---
+
+## 3. Como funciona, por dentro
+
+### Arquivos do repositório
+
+```
+index.html              app inteiro: HTML, CSS e JS num arquivo só
+sw.js                   service worker: cache do app e das músicas baixadas
+manifest.webmanifest    faz o app instalar como aplicativo
+icon-192.png
+icon-512.png
+apple-touch-icon.png    180x180, sem transparência (exigência do iOS)
+README.md
+CONTEXTO.md             este arquivo
+```
+
+### Acesso ao Drive
+
+Modo escolhido: **pasta com link público + chave de API**. Foi preferido ao
+OAuth porque não exige login e o fluxo de OAuth é problemático em PWA iOS em
+modo standalone (popups).
+
+- Listagem:
+  `GET https://www.googleapis.com/drive/v3/files?q='<PASTA>' in parents and trashed=false&key=<CHAVE>&fields=nextPageToken,files(id,name,mimeType,size)&pageSize=1000&orderBy=folder,name_natural`
+  Recursivo até 4 níveis de subpasta.
+- Stream e download:
+  `GET https://www.googleapis.com/drive/v3/files/<ID>?alt=media&key=<CHAVE>`
+  Aceita cabeçalho `Range`, então o seek funciona.
+- A chave e o ID da pasta ficam em `localStorage`, só no aparelho. Nunca no
+  repositório.
+
+### Modelo de organização (regra de produto, não negociável)
+
+**Álbum é a pasta do Drive. Só isso.** O app não agrupa por conta própria.
+
+Isso foi testado do jeito errado uma vez: numa versão o app passou a usar o nome
+de álbum detectado no catálogo da Apple no lugar da pasta. Resultado: as pastas
+que o usuário tinha montado à mão deixaram de existir como álbum e as músicas
+foram espalhadas em álbuns inventados. Foi revertido. **Não repetir.** Agrupar
+automaticamente por artista, gênero ou álbum detectado só se o usuário pedir
+explicitamente, e nunca substituindo a pasta.
+
+### Capas, em ordem de prioridade
+
+1. Imagem na mesma pasta com o **mesmo nome do arquivo de música**
+   (`Musica.mp3` + `Musica.jpg`). Comparação ignora maiúsculas e a extensão é
+   opcional — a imagem é reconhecida pelo `mimeType`.
+2. Imagem chamada `capa`, `cover`, `folder`, `front`, `album` ou `artwork` na
+   pasta: vale para todas as músicas dela que não tenham capa própria.
+3. Capa embutida no arquivo (tag ID3 APIC, lida dos primeiros 256 KB).
+4. Capa oficial pelo catálogo da Apple (`itunes.apple.com/search`).
+
+Tudo fica em cache (Cache Storage, chave `/__art/<idDaFaixa>-<idDaImagem>`), então
+aparece offline e na tela de bloqueio. Imagens da pasta **não** passam pela fila
+de limite — são arquivos do próprio usuário.
+
+### Offline
+
+- Botão ⇩ por música, ou "baixar tudo" no álbum/playlist.
+- O áudio vai para o Cache Storage com a chave sintética `/__audio/<idDoArquivo>`
+  (independente da chave de API, que pode mudar).
+- O service worker intercepta as requisições de áudio do Drive, acha no cache e
+  **responde 206 com Content-Range** quando o navegador pede `Range`. Sem isso o
+  seek quebra no offline.
+
+### Playlists
+
+Criadas no app, guardadas em `localStorage`, **não alteram nada no Drive**. Uma
+playlist pode misturar músicas de pastas diferentes. Dá para reordenar, remover,
+renomear, excluir e baixar tudo.
+
+### Nomes de arquivo
+
+Nome cru vindo do YouTube é limpo **só para exibição** (o arquivo no Drive não é
+tocado): tira `(MP3_160K)`, `(Official Video)`, `(Lyrics)`, `HD`, sufixo de canal
+`| NERD HITS`; devolve a pontuação que virou `_` (`Don_t` → `Don't`,
+`pilots_ Heathens` → `pilots: Heathens`, `Rag_n_Bone` → `Rag'n'Bone`). Depois
+separa em artista e título pelo primeiro ` - `.
+
+### Atualização do app
+
+O service worker busca a página na rede antes do cache e, ao detectar versão
+nova, recarrega sozinho. Há um número de versão visível em ⚙ para conferir qual
+está rodando, e um botão "Procurar atualização do app".
+
+Isso só passou a valer a partir da v2. Antes, o app instalado na tela de início
+ficava preso na versão antiga: o service worker antigo entregava a cópia salva e
+só depois baixava a nova, então era preciso **fechar o app de vez** (arrastar pra
+cima no seletor de apps) e abrir de novo, às vezes duas vezes. Excluir e
+readicionar o ícone resolve sempre, mas **apaga os dados do app** — chave de API,
+playlists e músicas baixadas.
+
+---
+
+## 4. Passo a passo do que foi feito
+
+1. Definido PWA + Drive com chave de API, depois de descartar app nativo e
+   artifact hospedado pela Claude.
+2. App escrito num arquivo só, com service worker, manifest e ícones gerados.
+3. Testado em Chrome headless com a API do Drive simulada, antes de qualquer
+   deploy.
+4. Repositório `victorGraus/totomusic` criado pelo navegador, público (Pages em
+   repositório privado é recurso pago).
+5. GitHub conectado na conta Claude para permitir enviar os arquivos binários
+   (os ícones PNG não dá para colar como texto no site do GitHub).
+6. Arquivos enviados, GitHub Pages ligado na branch `main`, pasta raiz.
+7. No Google Cloud: projeto `totomusic`, **Google Drive API** ativada, chave de
+   API criada e restrita a **Sites → `victorgraus.github.io/*`** e a **somente a
+   Google Drive API**. A restrição leva até uns 5 minutos para valer.
+8. Pasta do Drive compartilhada como "qualquer pessoa com o link" (leitor).
+9. Funcionalidades adicionadas, em ordem: playlists; capas (ID3 e internet);
+   atualização automática; botão de instalar; capas pela própria pasta;
+   navegação por álbuns em grade.
+10. Tentativa de organizar a biblioteca dentro do Drive: **bloqueada**, os
+    arquivos são de outra conta (ver restrição 7).
+11. Tentativa de organizar automaticamente por artista e gênero: **revertida** a
+    pedido do usuário (ver regra de produto).
+
+---
+
+## 5. Bugs reais encontrados e corrigidos
+
+Vale conhecer, porque três deles não eram óbvios:
+
+- **Capa sumia quando pedida duas vezes ao mesmo tempo.** A segunda chamada
+  recebia nulo em vez de esperar o mesmo download. Corrigido com um mapa de
+  promessas pendentes, em vez de marcar o resultado como nulo no início.
+- **Leitura do Cache Storage travava sem prazo** e segurava a imagem para
+  sempre. Agora a leitura tem prazo de 2,5 s e a escrita não bloqueia nada.
+- **A página inteira deslizava para o lado no iPhone.** Nomes compridos de
+  artista esticavam a coluna da grade além da largura da tela, e o iOS passava a
+  permitir arrastar o documento. Corrigido com
+  `grid-template-columns: repeat(2, minmax(0,1fr))`, `min-width:0` nos filhos e
+  bloqueio de deslocamento horizontal na página e na lista.
+- **Fila de capas segurava também as imagens da pasta**, que não têm limite
+  nenhum. Separadas.
+
+---
+
+## 6. Como continuar o projeto
+
+Para alterar o app: editar `index.html` (ou `sw.js`), commitar e dar push na
+branch `main`. O GitHub Pages republica em cerca de um minuto e o app instalado
+se atualiza sozinho na próxima abertura. Subir também o número de versão exibido
+em ⚙, para dar para conferir no celular qual versão está rodando.
+
+Para adicionar música: jogar na pasta do Drive e tocar em ⟳ no app. Para capa:
+imagem com o mesmo nome do arquivo, ou uma chamada `capa` na pasta.
+
+---
+
+## 7. Comando pronto para colar numa nova conversa
+
+> Estou continuando um projeto meu chamado **TotoMusic**: um PWA pessoal de
+> streaming que toca as músicas de uma pasta do meu Google Drive. Ele já está no
+> ar em https://victorgraus.github.io/totomusic/ e o código está em
+> https://github.com/victorGraus/totomusic (público, branch `main`, servido pelo
+> GitHub Pages na raiz). O app é um `index.html` único com HTML, CSS e JS, mais
+> `sw.js`, `manifest.webmanifest` e três ícones PNG.
+>
+> Como funciona: a pasta do Drive está compartilhada como "qualquer pessoa com o
+> link" e o app lê ela pela Google Drive API com uma chave de API restrita ao
+> domínio `victorgraus.github.io/*`. A chave e o ID da pasta ficam no
+> `localStorage` do aparelho, nunca no repositório. Toca com
+> `files/<id>?alt=media&key=<chave>`, que aceita `Range`, e tem download para
+> offline guardado no Cache Storage com o service worker respondendo 206 nas
+> requisições de `Range`.
+>
+> Regras do projeto que não podem ser quebradas:
+> 1. **Álbum é a pasta do Drive, e só.** Nunca agrupar as músicas
+>    automaticamente por artista, gênero ou álbum detectado na internet: já foi
+>    tentado e bagunçou as pastas que eu tinha organizado à mão.
+> 2. Capas, nesta ordem: imagem com o mesmo nome do arquivo de música na mesma
+>    pasta; imagem chamada `capa`/`cover`/`folder`/`front` na pasta; tag ID3 do
+>    arquivo; busca no catálogo da Apple.
+> 3. Playlists são criadas no app e guardadas no aparelho; nunca alteram o Drive.
+> 4. Nome de arquivo do YouTube é limpo só na exibição; o arquivo no Drive não é
+>    renomeado.
+> 5. Tem que continuar funcionando offline e instalado como app no iPhone.
+>
+> Limitações já conhecidas, não precisa redescobrir: a Apple não deixa instalar
+> PWA por botão no iOS (só Safari → Compartilhar → Adicionar à Tela de Início);
+> o Safari não toca OGG nem OPUS; páginas hospedadas pela Claude não servem
+> porque a CSP bloqueia requisições a outros domínios e service worker; e
+> arquivos de outro dono no Drive não podem ser movidos nem renomeados mesmo com
+> a pasta como editor.
+>
+> O que eu quero agora: **[escreva aqui o que você quer]**
+>
+> Antes de alterar qualquer coisa, leia o `index.html` atual do repositório, e
+> depois de alterar suba o número da versão que aparece na tela de
+> configurações.
