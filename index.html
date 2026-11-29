@@ -329,7 +329,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 10</b> <span style="color:var(--tx3)">— diagnóstico de falha ao tocar</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 11</b> <span style="color:var(--tx3)">— capa à prova de falha e ⟳ que recomeça</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -518,6 +518,12 @@ async function driveList(parent,path,out,depth,imgs){
 
 async function sync(quiet){
   if(!cfg.folder||!cfg.key){openCfg();return}
+  // uma sincronização manual recomeça do zero: esquece capas que falharam antes
+  if(!quiet){
+    noArt.clear();store.set('noart',[]);
+    artMem.clear();artPend.clear();artObs=null;
+    avisouCapa=false;avisouPerm=false;pausaWeb=0;
+  }
   $('#bSync').innerHTML='<span class="spin"></span>';
   try{
     const imgs=[];
@@ -625,6 +631,8 @@ async function resolverArt(t){
   if(t.img){
     const b=await imgPasta(t);
     if(b){guardaCapa(chave,b);return URL.createObjectURL(b)}
+    // reserva: miniatura pública do Drive, não precisa de chave nem de CORS
+    return 'https://drive.google.com/thumbnail?id='+t.img+'&sz=w600';
   }
   if(!cfg.art||noArt.has(t.id))return null;
   // ID3 e internet: em fila, pra não disparar dezenas de buscas de uma vez
@@ -1231,7 +1239,17 @@ async function porQueFalhou(t){
       return 'o Drive recusou (erro '+r.status+')'+(msg?': '+msg:'');
     }
     return 'o Drive respondeu erro '+r.status+(msg?': '+msg:'');
-  }catch(e){return 'não houve resposta do Drive (sem internet?)'}
+  }catch(e){
+    if(!navigator.onLine)return 'o aparelho está sem internet';
+    try{
+      await fetch(url(t),{mode:'no-cors'});
+      if(!avisouPerm){
+        avisouPerm=true;
+        setTimeout(()=>toast('Abra a pasta no Drive → Compartilhar → Qualquer pessoa com o link → LEITOR, e depois toque em ⟳',9000),6500);
+      }
+      return 'o Drive bloqueou o download — isso acontece quando a pasta está compartilhada como Editor em vez de Leitor';
+    }catch(e2){return 'a internet respondeu, mas o Drive não (tente de novo em instantes)'}
+  }
 }
 au.addEventListener('error',async()=>{
   const t=cur();if(!t)return;
