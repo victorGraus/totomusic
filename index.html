@@ -110,7 +110,7 @@ main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;t
   flex:1;min-height:0;display:grid;place-items:center;margin:14px 0
 }
 .big .box{
-  width:min(78vw,340px);aspect-ratio:1;border-radius:20px;overflow:hidden;
+  width:min(78vw,340px);height:min(78vw,340px);border-radius:20px;overflow:hidden;
   box-shadow:0 24px 60px rgba(0,0,0,.6);display:grid;place-items:center;
   font-size:64px;font-weight:800;color:#fff
 }
@@ -184,14 +184,18 @@ code{background:var(--card);padding:1px 5px;border-radius:5px;font-size:12px;col
 /* ---------- álbuns ---------- */
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px;padding:14px 6px 4px;width:100%;max-width:100%}
 .acard{min-width:0;max-width:100%;overflow:hidden}
-.acard .cv{width:100%;max-width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;display:grid;place-items:center;
-  font-size:34px;font-weight:800;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.4)}
-.acard .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.acard .cv{position:relative;width:100%;max-width:100%;padding-top:100%;border-radius:12px;overflow:hidden;
+  font-size:34px;font-weight:800;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.4);
+  display:flex;align-items:center;justify-content:center}
+.acard .cv>*{position:absolute;inset:0;width:100%;height:100%}
+.acard .cv img{object-fit:cover}
+
 .acard .an{font-size:14px;font-weight:600;margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
 .acard .ac{font-size:12px;color:var(--tx3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acard:active{opacity:.6}
 .hero{display:flex;flex-direction:column;align-items:center;padding:4px 6px 10px;text-align:center;max-width:100%;overflow:hidden}
-.hero .cv{width:min(56vw,230px);aspect-ratio:1;border-radius:14px;overflow:hidden;display:grid;place-items:center;
+.hero .cv{position:relative;width:min(56vw,230px);height:min(56vw,230px);border-radius:14px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
   font-size:56px;font-weight:800;color:#fff;box-shadow:0 20px 44px rgba(0,0,0,.55)}
 .hero .cv img{width:100%;height:100%;object-fit:cover;display:block}
 .hero h3{margin:15px 0 2px;font-size:21px;letter-spacing:-.3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -219,6 +223,31 @@ code{background:var(--card);padding:1px 5px;border-radius:5px;font-size:12px;col
 .steps2 .c{flex:1;font-size:14.5px;line-height:1.5}
 .steps2 .c small{display:block;color:var(--tx3);font-size:12.5px;margin-top:3px}
 .steps2 svg{display:inline-block;width:17px;height:17px;vertical-align:-3px;fill:var(--ac)}
+/* ---------- telas grandes: TV e computador ---------- */
+@media (min-width:760px){
+  .app{max-width:1180px;margin:0 auto;width:100%}
+  .bar{left:50%;transform:translate(-50%,160%);width:min(1164px,calc(100% - 16px))}
+  .bar.up{transform:translate(-50%,0)}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px}
+  .rcard{width:170px}.rcard .cv{width:170px;height:170px}
+  .hero .cv{width:260px;height:260px}
+  header{padding-left:22px;padding-right:22px}
+  main{padding-left:16px;padding-right:16px}
+  .sheet,.pane{max-width:760px;left:50%;margin-left:-380px}
+  .acts{max-width:620px;left:50%;margin-left:-310px}
+}
+@media (min-width:1280px){
+  .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  body{font-size:17px}
+  .nm{font-size:16.5px}.sub{font-size:13.5px}
+  .sec h4{font-size:21px}
+  .chip{padding:9px 16px;font-size:14.5px}
+  .row{padding:11px 8px}
+  .art{width:56px;height:56px}
+}
+/* foco visível, para quem navega com o controle remoto da TV */
+.row:focus,.acard:focus,.rcard:focus,.chip:focus,button:focus,.rit:focus{
+  outline:3px solid var(--ac);outline-offset:2px;border-radius:12px}
 /* ---------- menu de ações / modal / playlists ---------- */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:70;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.up{opacity:1;pointer-events:auto}
@@ -329,7 +358,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 14</b> <span style="color:var(--tx3)">— muito menos pedidos ao Drive</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 15</b> <span style="color:var(--tx3)">— layout para TV e telas grandes</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
