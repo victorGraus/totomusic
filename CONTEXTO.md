@@ -246,42 +246,77 @@ imagem com o mesmo nome do arquivo, ou uma chamada `capa` na pasta.
 
 ## 7. Comando pronto para colar numa nova conversa
 
-> Estou continuando um projeto meu chamado **TotoMusic**: um PWA pessoal de
-> streaming que toca as músicas de uma pasta do meu Google Drive. Ele já está no
-> ar em https://victorgraus.github.io/totomusic/ e o código está em
-> https://github.com/victorGraus/totomusic (público, branch `main`, servido pelo
-> GitHub Pages na raiz). O app é um `index.html` único com HTML, CSS e JS, mais
-> `sw.js`, `manifest.webmanifest` e três ícones PNG.
+> Estou continuando um projeto meu chamado **TotoMusic**: um PWA pessoal, de uso
+> familiar e sem fins comerciais, que toca as músicas de uma pasta do meu Google
+> Drive. Já está no ar em https://victorgraus.github.io/totomusic/ e o código
+> está em https://github.com/victorGraus/totomusic — repositório público, branch
+> `main`, servido pelo GitHub Pages na raiz. São poucos arquivos: um
+> `index.html` único com HTML, CSS e JS, mais `sw.js`, `manifest.webmanifest` e
+> três ícones PNG.
 >
-> Como funciona: a pasta do Drive está compartilhada como "qualquer pessoa com o
-> link" e o app lê ela pela Google Drive API com uma chave de API restrita ao
-> domínio `victorgraus.github.io/*`. A chave e o ID da pasta ficam no
-> `localStorage` do aparelho, nunca no repositório. Toca com
-> `files/<id>?alt=media&key=<chave>`, que aceita `Range`, e tem download para
-> offline guardado no Cache Storage com o service worker respondendo 206 nas
-> requisições de `Range`.
+> **Como funciona.** A pasta do Drive está compartilhada como "qualquer pessoa
+> com o link — Leitor". O app lista a pasta pela Google Drive API com uma chave
+> de API restrita ao domínio `victorgraus.github.io/*` e só à Drive API. A chave
+> e o ID da pasta ficam no `localStorage` do aparelho, nunca no repositório.
+> Toca com `files/<id>?alt=media&key=<chave>`, que aceita `Range`. Tem download
+> para ouvir offline, guardado no Cache Storage, com o service worker
+> respondendo 206 nas requisições de `Range`. A navegação tem uma tela de
+> Início no estilo Netflix (faixas horizontais: continuar ouvindo, lançamentos,
+> álbuns, ritmos, playlists, baixadas) e as abas Início · Álbuns · Ritmos ·
+> Offline · playlists.
 >
-> Regras do projeto que não podem ser quebradas:
-> 1. **Álbum é a pasta do Drive, e só.** Nunca agrupar as músicas
->    automaticamente por artista, gênero ou álbum detectado na internet: já foi
->    tentado e bagunçou as pastas que eu tinha organizado à mão.
-> 2. Capas, nesta ordem: imagem com o mesmo nome do arquivo de música na mesma
->    pasta; imagem chamada `capa`/`cover`/`folder`/`front` na pasta; tag ID3 do
->    arquivo; busca no catálogo da Apple.
-> 3. Playlists são criadas no app e guardadas no aparelho; nunca alteram o Drive.
-> 4. Nome de arquivo do YouTube é limpo só na exibição; o arquivo no Drive não é
->    renomeado.
-> 5. Tem que continuar funcionando offline e instalado como app no iPhone.
+> **Regras do projeto que não podem ser quebradas:**
+> 1. **Álbum é a pasta do Drive, e só.** Nunca agrupar automaticamente por
+>    artista, gênero ou álbum detectado na internet. Já foi tentado e bagunçou
+>    as pastas que eu tinha organizado à mão.
+> 2. **Ritmos (funk, trap, rap…) são escolhidos por mim**, álbum por álbum, e
+>    ficam salvos no aparelho. Nunca detectados automaticamente.
+> 3. Capas, nesta ordem: imagem com o mesmo nome do arquivo de música na mesma
+>    pasta; imagem chamada `capa`/`cover`/`folder`/`front` na pasta; por último
+>    a capa oficial pelo catálogo da Apple. A imagem da pasta é exibida pela
+>    **miniatura pública** `drive.google.com/thumbnail?id=<ID>&sz=w600`, usada
+>    direto na tag `img` — nunca baixando o arquivo.
+> 4. Playlists são criadas no app e guardadas no aparelho; nunca alteram o Drive.
+> 5. Nome de arquivo vindo do YouTube é limpo só na exibição; o arquivo no Drive
+>    nunca é renomeado nem movido.
+> 6. Tem que continuar funcionando offline e instalado como app no iPhone.
 >
-> Limitações já conhecidas, não precisa redescobrir: a Apple não deixa instalar
-> PWA por botão no iOS (só Safari → Compartilhar → Adicionar à Tela de Início);
-> o Safari não toca OGG nem OPUS; páginas hospedadas pela Claude não servem
-> porque a CSP bloqueia requisições a outros domínios e service worker; e
-> arquivos de outro dono no Drive não podem ser movidos nem renomeados mesmo com
-> a pasta como editor.
+> **Armadilhas já descobertas — não precisa redescobrir, e não vale a pena
+> tentar de novo:**
+> - **O Google bloqueia a rede inteira por excesso de downloads do Drive.**
+>   Responde 403 com uma página "your computer or network may be sending
+>   automated queries". O bloqueio é por IP, não por conta nem por chave.
+>   Sintoma enganoso: listar a pasta continua funcionando, mas tocar e baixar
+>   param. Foi exatamente isso que o app provocou quando buscava capas baixando
+>   arquivo por arquivo. **Portanto: mantenha o mínimo de pedidos ao Drive —
+>   listar a pasta e tocar a música, nada além.** Nada de ler tag ID3 baixando
+>   pedaço de cada MP3, nada de baixar imagem de capa arquivo por arquivo.
+> - **Para diagnosticar erro de rede com o Drive, abra o endereço do arquivo
+>   direto no navegador e leia a página de erro.** O `fetch` só devolve "Failed
+>   to fetch", porque a resposta de erro do Google não traz cabeçalho CORS. Para
+>   saber se é bloqueio de rede, teste pelos dados móveis: em outro IP funciona
+>   na hora.
+> - **O Safari não refaz requisição de mídia dentro do service worker**
+>   (`FetchEvent.respondWith received an error: TypeError: Load failed`). O
+>   worker só pode chamar `respondWith` para o que está mesmo em cache; tudo que
+>   vai à rede tem que passar sem interceptação.
+> - **`drive.google.com/uc?export=download` não serve mais arquivo anônimo** —
+>   falha até para imagem pública. Não insista nele.
+> - **Compartilhar a pasta como Editor quebra o app**: arquivo compartilhado por
+>   link como Editor não pode ser baixado sem login. Tem que ser Leitor.
+> - A Apple não deixa instalar PWA por botão no iOS: só Safari → Compartilhar →
+>   Adicionar à Tela de Início. Em Chrome iOS ou navegador do Instagram não tem
+>   como instalar.
+> - O Safari não toca OGG nem OPUS.
+> - Arquivos de outro dono no Drive não podem ser movidos nem renomeados, mesmo
+>   com a pasta como editor.
+> - Páginas hospedadas pela Claude não servem para este app: a CSP delas bloqueia
+>   requisições a outros domínios e service worker.
 >
-> O que eu quero agora: **[escreva aqui o que você quer]**
+> **Como trabalhar:** antes de alterar qualquer coisa, leia o `index.html` atual
+> do repositório. Depois de alterar, suba o número da versão que aparece na tela
+> de configurações, para eu conferir no celular qual versão está rodando. Faça
+> commit e push na `main`; o GitHub Pages republica em cerca de um minuto e o
+> app instalado se atualiza sozinho na próxima abertura.
 >
-> Antes de alterar qualquer coisa, leia o `index.html` atual do repositório, e
-> depois de alterar suba o número da versão que aparece na tela de
-> configurações.
+> **O que eu quero agora:** [escreva aqui o que você quer]
