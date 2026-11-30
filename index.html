@@ -449,7 +449,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 22</b> <span style="color:var(--tx3)">— sem silêncio entre faixas, retoma onde parou, baixa álbum inteiro, gestos e convite</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 23</b> <span style="color:var(--tx3)">— capas gravadas no aparelho: aparecem na hora, sem recarregar</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -800,36 +800,119 @@ async function imgPasta(t){
   }
 }
 const comPrazo=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
-function guardaCapa(chave,blob){
-  // sem await: o cache nunca pode atrasar a capa aparecer
-  (async()=>{try{const c=await caches.open(ART);await c.put(new Request(chave),new Response(blob))}catch(e){}})();
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- capas guardadas de vez: baixa uma vez, abre instantâneo depois ----------
+   A chave é a IMAGEM, não a música: um capa.jpg de um álbum de 19 faixas
+   é guardado uma vez só, e não dezenove. */
+const chaveDaImagem=id=>'/__art/img-'+id;
+const chaveDaFaixa=id=>'/__art/t-'+id;
+let artKeys=new Set();          // o que já está gravado, lido uma vez na abertura
+let artUrls=new Map();          // chave -> blob: URL, reaproveitado entre as faixas
+let indicePronto=null;
+function carregaIndiceCapas(){
+  if(indicePronto)return indicePronto;
+  indicePronto=(async()=>{
+    try{
+      const c=await caches.open(ART);
+      const ks=await c.keys();
+      const velhas=[];
+      ks.forEach(r=>{
+        let cam='';try{cam=new URL(r.url).pathname}catch(e){return}
+        // formato antigo (/__art/<faixa>-<imagem>) guardava a mesma capa várias vezes
+        if(cam.indexOf('/__art/img-')===0||cam.indexOf('/__art/t-')===0)artKeys.add(cam);
+        else if(cam.indexOf('/__art/')===0)velhas.push(r);
+      });
+      if(velhas.length)velhas.forEach(r=>c.delete(r).catch(()=>{}));
+    }catch(e){}
+  })();
+  return indicePronto;
+}
+async function guardaCapa(chave,blob){
+  try{
+    const c=await caches.open(ART);
+    await c.put(new Request(chave),new Response(blob));
+    artKeys.add(chave);
+    return true;
+  }catch(e){return false}
 }
 async function leCapaDoCache(chave){
+  if(artUrls.has(chave))return artUrls.get(chave);
+  await carregaIndiceCapas();
+  if(!artKeys.has(chave))return null;
   try{
-    const hit=await comPrazo((async()=>{
-      const c=await caches.open(ART);
-      return await c.match(new Request(chave));
-    })(),2500);
-    if(hit)return URL.createObjectURL(await hit.blob());
+    const c=await caches.open(ART);
+    const hit=await c.match(new Request(chave));
+    if(hit){
+      const u=URL.createObjectURL(await hit.blob());
+      artUrls.set(chave,u);
+      return u;
+    }
+    artKeys.delete(chave);
   }catch(e){}
   return null;
 }
+
+/* baixa as imagens da pasta em segundo plano, devagar, uma única vez cada */
+let filaCapas=[],capaRodando=false,pausaCapas=0;
+const tentouCapa=new Map();
+function agendaCapa(imgId){
+  if(!imgId||!cfg.key)return;
+  const chave=chaveDaImagem(imgId);
+  if(artKeys.has(chave)||filaCapas.indexOf(imgId)>-1)return;
+  if((tentouCapa.get(imgId)||0)>=2)return;
+  filaCapas.push(imgId);
+  rodaFilaCapas();
+}
+async function rodaFilaCapas(){
+  if(capaRodando)return;
+  capaRodando=true;
+  try{
+    await carregaIndiceCapas();
+    while(filaCapas.length){
+      if(!navigator.onLine)break;
+      if(soNoWifi()&&!noWifi())break;
+      const agora=Date.now();
+      if(agora<pausaCapas)await espera(pausaCapas-agora);
+      const id=filaCapas.shift();
+      const chave=chaveDaImagem(id);
+      if(artKeys.has(chave))continue;
+      tentouCapa.set(id,(tentouCapa.get(id)||0)+1);
+      try{
+        const r=await fetch(API+'/'+id+'?alt=media&key='+encodeURIComponent(cfg.key));
+        if(!r.ok){
+          if(r.status===403||r.status===429){pausaCapas=Date.now()+180000;filaCapas.push(id)}
+          throw new Error(r.status);
+        }
+        const b=await r.blob();
+        if(b.size){
+          await guardaCapa(chave,b);
+          const u=URL.createObjectURL(b);artUrls.set(chave,u);
+        }
+      }catch(e){}
+      await espera(1100);   // devagar: é o que evita o bloqueio do Google
+    }
+  }finally{capaRodando=false}
+}
 async function resolverArt(t){
-  const chave='/__art/'+t.id+(t.img?'-'+t.img:'');
+  const chave=t.img?chaveDaImagem(t.img):chaveDaFaixa(t.id);
   const doCache=await leCapaDoCache(chave);
-  if(doCache)return doCache;
+  if(doCache)return doCache;          // já estava gravada: aparece na hora, sem rede
   if(!navigator.onLine)return null;
-  // imagem da pasta: arquivo do próprio usuário, sem fila nem limite
-  // imagem da pasta: usa a miniatura pública direto, sem baixar o arquivo.
-  // Baixar a imagem inteira de centenas de faixas fazia o Google bloquear a rede.
-  if(t.img)return urlThumb(t.img,600);
+  if(t.img){
+    // mostra a miniatura pública já, e grava o arquivo de verdade por trás
+    // para que da próxima abertura ela venha do aparelho, sem pedir nada ao Google
+    agendaCapa(t.img);
+    return urlThumb(t.img,600);
+  }
   if(!cfg.art||noArt.has(t.id))return null;
   // ID3 e internet: em fila, pra não disparar dezenas de buscas de uma vez
   const got=await artQueue(async()=>await webArt(t));
   if(!got){noArt.add(t.id);store.set('noart',[...noArt].slice(-900));return null}
   if(typeof got==='string')return got;
   guardaCapa(chave,got);
-  return URL.createObjectURL(got);
+  const u=URL.createObjectURL(got);artUrls.set(chave,u);
+  return u;
 }
 function getArt(t){
   if(!cfg.art&&!t.img)return Promise.resolve(null);
@@ -2077,6 +2160,7 @@ $('#howCopy').onclick=async()=>{
 })();
 
 /* ---------- boot ---------- */
+carregaIndiceCapas();   // saber o que já está gravado antes da primeira pintura
 (function travaLado(){
   const m=document.querySelector('main');if(!m)return;
   const zera=()=>{if(m.scrollLeft)m.scrollLeft=0};
