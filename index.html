@@ -449,7 +449,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 23</b> <span style="color:var(--tx3)">— capas gravadas no aparelho: aparecem na hora, sem recarregar</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 24</b> <span style="color:var(--tx3)">— Offline organizado por álbum, não mais músicas soltas misturadas</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -969,7 +969,31 @@ function readID3(b){
 }
 
 /* ---------- render ---------- */
-function curAlbum(){return st.filter.startsWith('alb:')?st.filter.slice(4):null}
+function curAlbum(){
+  if(st.filter.startsWith('alb:'))return st.filter.slice(4);
+  if(st.filter.startsWith('offalb:'))return st.filter.slice(7);
+  return null;
+}
+const soBaixadas=()=>st.filter==='off'||st.filter.startsWith('offalb:');
+/* o que está no aparelho, separado em álbuns e músicas soltas */
+function bibliotecaOffline(){
+  const baixadas=tracks.filter(t=>offline.has(t.id));
+  const porAlbum=new Map();
+  baixadas.forEach(t=>{
+    const k=t.album||'Raiz';
+    if(!porAlbum.has(k))porAlbum.set(k,[]);
+    porAlbum.get(k).push(t);
+  });
+  const totais=new Map();
+  tracks.forEach(t=>{const k=t.album||'Raiz';totais.set(k,(totais.get(k)||0)+1)});
+  const albuns=[],soltas=[];
+  porAlbum.forEach((ts,nome)=>{
+    if(nome!=='Raiz'&&ts.length>=2)albuns.push({nome,ts,total:totais.get(nome)||ts.length});
+    else soltas.push(...ts);
+  });
+  albuns.sort((a,b)=>nomeAlbum(a.nome).localeCompare(nomeAlbum(b.nome),'pt'));
+  return {albuns,soltas,total:baixadas.length};
+}
 function curRitmo(){return st.filter.startsWith('rit:')?st.filter.slice(4):null}
 function ritmosDaBiblioteca(){
   const m=new Map();
@@ -1000,7 +1024,7 @@ function visible(){
   }
   const alb=curAlbum(),ri=curRitmo();
   return tracks.filter(t=>{
-    if(st.filter==='off'&&!offline.has(t.id))return false;
+    if(soBaixadas()&&!offline.has(t.id))return false;
     if(alb&&t.album!==alb)return false;
     if(ri&&ritmoDe(t)!==ri)return false;
     return match(t);
@@ -1085,6 +1109,41 @@ function render(){
     aquecerCapas();
     return;
   }
+  // OFFLINE: álbuns baixados como álbuns, e só o que sobrou como música solta
+  if(st.filter==='off'&&!st.q){
+    list.innerHTML='';
+    const {albuns,soltas,total}=bibliotecaOffline();
+    if(!total){
+      list.innerHTML='<div class="empty"><div class="ic">↓</div><div style="font-size:14px;line-height:1.6">Nada baixado ainda.<br>Abra um álbum e toque no <b>↓</b> ao lado do play<br>para ouvir sem internet.</div></div>';
+      return;
+    }
+    const frag=document.createDocumentFragment();
+    if(albuns.length){
+      frag.appendChild(secao('Álbuns no aparelho',albuns.length+(albuns.length===1?' álbum':' álbuns')));
+      const g=document.createElement('div');g.className='grid';
+      albuns.forEach(a=>{
+        const c=document.createElement('div');c.className='acard';c.tabIndex=0;
+        c.appendChild(artBox(capaDoAlbum(a.ts),'cv'));
+        const n=document.createElement('div');n.className='an';n.textContent=nomeAlbum(a.nome);c.appendChild(n);
+        const q=document.createElement('div');q.className='ac';
+        q.textContent=a.ts.length===a.total
+          ? a.ts.length+(a.ts.length===1?' música':' músicas')
+          : a.ts.length+' de '+a.total;
+        if(a.ts.length<a.total)q.style.color='var(--tx3)';
+        c.appendChild(q);
+        c.onclick=()=>{st.filter='offalb:'+a.nome;render();list.scrollTop=0};
+        g.appendChild(c);
+      });
+      frag.appendChild(g);
+    }
+    if(soltas.length){
+      frag.appendChild(secao('Músicas soltas',soltas.length+(soltas.length===1?' música':' músicas')));
+      soltas.forEach(t=>frag.appendChild(linha(t,false)));
+    }
+    list.appendChild(frag);
+    aquecerCapas();
+    return;
+  }
   // grade de álbuns
   if(st.filter==='albums'&&!st.q){
     list.innerHTML='';
@@ -1114,42 +1173,46 @@ function render(){
   const frag=document.createDocumentFragment();
   if(pl)frag.appendChild(plBar(pl,v.length));
   const alb=curAlbum()||curRitmo();
-  if(alb&&!st.q)frag.appendChild(albumHero(alb,v,curRitmo()?'ritmos':'albums'));
+  if(alb&&!st.q)frag.appendChild(albumHero(alb,v,curRitmo()?'ritmos':(st.filter.startsWith('offalb:')?'off':'albums')));
   v.forEach(t=>{
     if(!pl&&!alb&&st.filter==='all'&&!st.q&&t.album!==lastAlbum&&albums.length>1){
       lastAlbum=t.album;
       const h=document.createElement('div');h.className='hd';h.textContent=t.album==='Raiz'?'Pasta principal':t.album;frag.appendChild(h);
     }
-    const row=document.createElement('div');
-    row.className='row'+(cur()&&cur().id===t.id?' on':'');
-    row.tabIndex=0;
-    const a=artBox(t,'art');
-    if(cur()&&cur().id===t.id&&st.playing){
-      const s=document.createElement('div');s.className='scr';s.innerHTML='<div class="eq"><i></i><i></i><i></i></div>';a.appendChild(s);
-    }
-    row.appendChild(a);
-    const m=document.createElement('div');m.className='meta';
-    m.innerHTML='<div class="nm"></div><div class="sub"></div>';
-    m.querySelector('.nm').textContent=t.title;
-    const mostraAlbum=t.album!=='Raiz'&&!alb&&t.album!==t.artist;
-    m.querySelector('.sub').textContent=[t.artist,mostraAlbum?t.album:''].filter(Boolean).join(' · ')||limpaNome(t.name);
-    row.appendChild(m);
-    const d=document.createElement('button');
-    d.className='dl'+(offline.has(t.id)?' ok':'');
-    d.innerHTML=offline.has(t.id)?IC.check:IC.down;
-    d.onclick=e=>{e.stopPropagation();offline.has(t.id)?undownload(t,d):download(t,d)};
-    row.appendChild(d);
-    const mo=document.createElement('button');
-    mo.className='more';mo.textContent='⋯';
-    mo.onclick=e=>{e.stopPropagation();rowMenu(t)};
-    row.appendChild(mo);
-    row.onclick=()=>playTrack(t);
-    frag.appendChild(row);
+    frag.appendChild(linha(t,!!alb));
   });
   list.appendChild(frag);
   aquecerCapas();
 }
 
+/* uma linha de música, usada na lista normal e na aba Offline */
+function linha(t,escondeAlbum){
+  const row=document.createElement('div');
+  row.className='row'+(cur()&&cur().id===t.id?' on':'');
+  row.tabIndex=0;
+  const a=artBox(t,'art');
+  if(cur()&&cur().id===t.id&&st.playing){
+    const s=document.createElement('div');s.className='scr';s.innerHTML='<div class="eq"><i></i><i></i><i></i></div>';a.appendChild(s);
+  }
+  row.appendChild(a);
+  const m=document.createElement('div');m.className='meta';
+  m.innerHTML='<div class="nm"></div><div class="sub"></div>';
+  m.querySelector('.nm').textContent=t.title;
+  const mostraAlbum=t.album!=='Raiz'&&!escondeAlbum&&t.album!==t.artist;
+  m.querySelector('.sub').textContent=[t.artist,mostraAlbum?t.album:''].filter(Boolean).join(' · ')||limpaNome(t.name);
+  row.appendChild(m);
+  const d=document.createElement('button');
+  d.className='dl'+(offline.has(t.id)?' ok':'');
+  d.innerHTML=offline.has(t.id)?IC.check:IC.down;
+  d.onclick=e=>{e.stopPropagation();offline.has(t.id)?undownload(t,d):download(t,d)};
+  row.appendChild(d);
+  const mo=document.createElement('button');
+  mo.className='more';mo.textContent='⋯';
+  mo.onclick=e=>{e.stopPropagation();rowMenu(t)};
+  row.appendChild(mo);
+  row.onclick=()=>playTrack(t);
+  return row;
+}
 function secao(titulo,extra){
   const d=document.createElement('div');d.className='sec';
   const h=document.createElement('h4');h.textContent=titulo;d.appendChild(h);
@@ -1283,7 +1346,7 @@ function defineRitmo(album){
 function albumHero(nome,faixas,voltarPara){
   const wrap=document.createElement('div');
   const back=document.createElement('div');back.className='backb';
-  back.innerHTML=IC.dn+'<span>'+(voltarPara==='ritmos'?'Ritmos':'Álbuns')+'</span>';
+  back.innerHTML=IC.dn+'<span>'+(voltarPara==='ritmos'?'Ritmos':voltarPara==='off'?'Offline':'Álbuns')+'</span>';
   back.onclick=()=>{st.filter=voltarPara||'albums';render()};
   wrap.appendChild(back);
   const h=document.createElement('div');h.className='hero';
