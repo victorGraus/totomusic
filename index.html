@@ -453,7 +453,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 25</b> <span style="color:var(--tx3)">— TV: sem disputa pelo áudio e o motivo da falha fica na tela</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 26</b> <span style="color:var(--tx3)">— capas sem nenhum pedido extra ao Google, para não bloquear a rede</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -857,59 +857,17 @@ async function leCapaDoCache(chave){
   return null;
 }
 
-/* baixa as imagens da pasta em segundo plano, devagar, uma única vez cada */
-let filaCapas=[],capaRodando=false,pausaCapas=0;
-const tentouCapa=new Map();
-function agendaCapa(imgId){
-  if(!imgId||!cfg.key)return;
-  const chave=chaveDaImagem(imgId);
-  if(artKeys.has(chave)||filaCapas.indexOf(imgId)>-1)return;
-  if((tentouCapa.get(imgId)||0)>=2)return;
-  filaCapas.push(imgId);
-  rodaFilaCapas();
-}
-async function rodaFilaCapas(){
-  if(capaRodando)return;
-  capaRodando=true;
-  try{
-    await carregaIndiceCapas();
-    while(filaCapas.length){
-      if(!navigator.onLine)break;
-      if(soNoWifi()&&!noWifi())break;
-      if(ehTV()&&!au.paused){await espera(5000);continue}   // música primeiro
-      const agora=Date.now();
-      if(agora<pausaCapas)await espera(pausaCapas-agora);
-      const id=filaCapas.shift();
-      const chave=chaveDaImagem(id);
-      if(artKeys.has(chave))continue;
-      tentouCapa.set(id,(tentouCapa.get(id)||0)+1);
-      try{
-        const r=await fetch(API+'/'+id+'?alt=media&key='+encodeURIComponent(cfg.key));
-        if(!r.ok){
-          if(r.status===403||r.status===429){pausaCapas=Date.now()+180000;filaCapas.push(id)}
-          throw new Error(r.status);
-        }
-        const b=await r.blob();
-        if(b.size){
-          await guardaCapa(chave,b);
-          const u=URL.createObjectURL(b);artUrls.set(chave,u);
-        }
-      }catch(e){}
-      await espera(ehTV()?4000:1100);   // devagar: é o que evita o bloqueio do Google
-    }
-  }finally{capaRodando=false}
-}
+/* As capas da pasta NAO sao mais baixadas pela API do Drive.
+   Pedir centenas de imagens na API foi o que fez o Google bloquear a rede
+   inteira (403 em tudo, audio incluso). Agora a miniatura publica e pedida
+   uma vez so pela propria tag de imagem, e o service worker guarda essa
+   mesma resposta: zero pedido a mais, e permanente da segunda vez em diante. */
 async function resolverArt(t){
   const chave=t.img?chaveDaImagem(t.img):chaveDaFaixa(t.id);
   const doCache=await leCapaDoCache(chave);
   if(doCache)return doCache;          // já estava gravada: aparece na hora, sem rede
   if(!navigator.onLine)return null;
-  if(t.img){
-    // mostra a miniatura pública já, e grava o arquivo de verdade por trás
-    // para que da próxima abertura ela venha do aparelho, sem pedir nada ao Google
-    agendaCapa(t.img);
-    return urlThumb(t.img,600);
-  }
+  if(t.img)return urlThumb(t.img,600);   // o service worker guarda essa resposta
   if(!cfg.art||noArt.has(t.id))return null;
   // ID3 e internet: em fila, pra não disparar dezenas de buscas de uma vez
   const got=await artQueue(async()=>await webArt(t));
@@ -1655,6 +1613,8 @@ async function porQueFalhou(t){
         avisouPerm=true;
         setTimeout(()=>toast('Abra a pasta no Drive → Compartilhar → Qualquer pessoa com o link → troque Editor por LEITOR',9000),6500);
       }
+      if(r.status===403&&!msg)
+        return 'o Google bloqueou esta rede temporariamente (403). Passa sozinho; teste pelo 4G do celular para confirmar';
       return 'o Drive recusou (erro '+r.status+')'+(msg?': '+msg:'');
     }
     return 'o Drive respondeu erro '+r.status+(msg?': '+msg:'');

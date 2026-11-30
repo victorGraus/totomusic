@@ -2,6 +2,7 @@
 const SHELL='toto-shell-v3';
 const AUDIO='toto-audio-v1';
 const ARTC='toto-art-v1';
+const MINI='toto-mini-v1';   // miniaturas de capa do Google, guardadas como vieram
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 
 let baixados=new Set();
@@ -27,7 +28,7 @@ self.addEventListener('install',e=>{
 self.addEventListener('activate',e=>{
   e.waitUntil(
     caches.keys()
-      .then(k=>Promise.all(k.filter(n=>n!==SHELL&&n!==AUDIO&&n!==ARTC).map(n=>caches.delete(n))))
+      .then(k=>Promise.all(k.filter(n=>n!==SHELL&&n!==AUDIO&&n!==ARTC&&n!==MINI).map(n=>caches.delete(n))))
       .then(()=>self.clients.claim())
       .then(carregaBaixados)
   );
@@ -84,6 +85,25 @@ self.addEventListener('fetch',e=>{
     if(id&&listaPronta&&baixados.has(id)){
       e.respondWith(serveAudio(req,id));
     }
+    return;
+  }
+
+  // miniatura de capa: guarda a MESMA resposta que a imagem ja pediu.
+  // Nao gera nenhum pedido novo ao Google -- so evita os pedidos seguintes,
+  // que e o que fazia o Google bloquear a rede inteira.
+  if(u.hostname==='drive.google.com'&&u.pathname==='/thumbnail'){
+    e.respondWith((async()=>{
+      const c=await caches.open(MINI);
+      const hit=await c.match(req,{ignoreVary:true});
+      if(hit)return hit;
+      try{
+        const r=await fetch(req);
+        if(r&&(r.ok||r.type==='opaque'))c.put(req,r.clone()).catch(()=>{});
+        return r;
+      }catch(err){
+        return new Response('',{status:504});
+      }
+    })());
     return;
   }
 
