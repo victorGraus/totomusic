@@ -131,6 +131,9 @@ input[type=range]::-moz-range-track{height:4px;border-radius:3px;background:tran
 input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--tx)}
 .times{display:flex;justify-content:space-between;font-size:11.5px;color:var(--tx3);font-variant-numeric:tabular-nums}
 .ctl{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.falha{display:none;margin-top:14px;background:rgba(255,77,141,.12);border:1px solid rgba(255,77,141,.45);
+  color:#ffb3cd;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5}
+html.tv .falha{font-size:17px;padding:16px 18px}
 .qbtn{display:block;width:100%;margin-top:16px;background:var(--card);border:1px solid var(--line);
   color:var(--tx2);border-radius:14px;padding:13px;font-size:14px;font-weight:600;letter-spacing:.2px}
 .qbtn span{color:var(--tx3);font-weight:500;margin-left:6px}
@@ -437,6 +440,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
     <button class="c" id="bNext"><svg viewBox="0 0 24 24"><path d="M15.8 6H18v12h-2.2zM5 6l9.2 6L5 18z"/></svg></button>
     <button class="c s" id="bRep" style="font-size:19px"></button>
   </div>
+  <div id="falha" class="falha"></div>
   <button class="qbtn" id="bQ">A seguir<span id="qCt"></span></button>
 </div>
 
@@ -449,7 +453,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 24</b> <span style="color:var(--tx3)">— Offline organizado por álbum, não mais músicas soltas misturadas</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 25</b> <span style="color:var(--tx3)">— TV: sem disputa pelo áudio e o motivo da falha fica na tela</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -872,6 +876,7 @@ async function rodaFilaCapas(){
     while(filaCapas.length){
       if(!navigator.onLine)break;
       if(soNoWifi()&&!noWifi())break;
+      if(ehTV()&&!au.paused){await espera(5000);continue}   // música primeiro
       const agora=Date.now();
       if(agora<pausaCapas)await espera(pausaCapas-agora);
       const id=filaCapas.shift();
@@ -890,7 +895,7 @@ async function rodaFilaCapas(){
           const u=URL.createObjectURL(b);artUrls.set(chave,u);
         }
       }catch(e){}
-      await espera(1100);   // devagar: é o que evita o bloqueio do Google
+      await espera(ehTV()?4000:1100);   // devagar: é o que evita o bloqueio do Google
     }
   }finally{capaRodando=false}
 }
@@ -1567,8 +1572,10 @@ function load(retomar){
 /* ---------- a proxima faixa vai sendo buscada enquanto esta toca ---------- */
 const ad=new Audio();ad.preload='auto';ad.muted=true;ad.volume=0;
 let prontaId=null;
+const ehTV=()=>document.documentElement.className.indexOf('tv')>-1;
 function preparaProxima(){
   try{
+    if(ehTV())return;   // TV costuma ter um só decodificador de áudio: não disputa
     if(!navigator.onLine)return;
     if(soNoWifi()&&!noWifi())return;
     const p=st.queue[st.i+1];
@@ -1666,6 +1673,7 @@ async function porQueFalhou(t){
 let tentativas=0,religar=null;
 function retoma(motivo){
   const t=cur();if(!t||au.paused)return;
+  if(!(au.currentTime>1))return;   // nunca começou: deixa o navegador terminar de encher o buffer
   if(tentativas>=3){toast('A conexão caiu e não voltou. Toque no ▶ para tentar de novo.',6000);return}
   const onde=au.currentTime||0;
   tentativas++;
@@ -1683,7 +1691,7 @@ au.addEventListener('stalled',()=>retoma('stalled'));
 au.addEventListener('waiting',()=>{
   const t=cur();if(!t)return;
   clearTimeout(religar);
-  religar=setTimeout(()=>{if(!au.paused&&au.readyState<3)retoma('waiting')},7000);
+  religar=setTimeout(()=>{if(!au.paused&&au.readyState<3)retoma('waiting')},ehTV()?15000:7000);
 });
 au.addEventListener('playing',()=>{tentativas=0;clearTimeout(religar)});
 window.addEventListener('online',()=>{if(cur()&&!au.paused&&au.readyState<3){tentativas=0;retoma('voltou')}});
@@ -1693,16 +1701,24 @@ au.addEventListener('error',async()=>{
   toast('Não deu pra tocar "'+t.title+'": '+(await porQueFalhou(t)),7000);
 });
 let vigia=null;
+function avisoFixo(txt){
+  const el=$('#falha');if(!el)return;
+  el.textContent=txt||'';
+  el.style.display=txt?'block':'none';
+}
 function vigiaTravamento(t){
   clearTimeout(vigia);
+  avisoFixo('');
   vigia=setTimeout(async()=>{
     if(!cur()||cur().id!==t.id)return;
     if(au.paused||au.currentTime>0.2)return;
-    toast('Travou em 0:00: '+(await porQueFalhou(t)),7000);
+    const por=await porQueFalhou(t);
+    toast('Travou em 0:00: '+por,7000);
+    avisoFixo('Não tocou: '+por);
   },9000);
 }
 au.addEventListener('loadedmetadata',()=>{$('#tTot').textContent=fmt(au.duration)});
-au.addEventListener('playing',()=>{if(au.currentTime>0.2)clearTimeout(vigia)});
+au.addEventListener('playing',()=>{if(au.currentTime>0.2){clearTimeout(vigia);avisoFixo('')}});
 au.addEventListener('timeupdate',()=>{
   const d=au.duration||0;
   if(!seeking){
