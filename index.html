@@ -153,6 +153,10 @@ label{display:block;font-size:12.5px;color:var(--tx2);margin:16px 0 6px;font-wei
 .hint{font-size:12px;color:var(--tx3);margin-top:6px;line-height:1.5}
 .go{width:100%;margin-top:22px;padding:14px;border-radius:13px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;font-weight:700;font-size:16px}
 .go.alt{background:var(--card);border:1px solid var(--line);color:var(--tx);margin-top:10px}
+.espaco{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px;font-size:13.5px;color:var(--tx2);line-height:1.5}
+.espaco b{color:var(--tx)}
+.espaco .barra{height:6px;border-radius:99px;background:var(--line);margin-top:9px;overflow:hidden}
+.espaco .barra i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2))}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
 .sw .l{font-size:14.5px}.sw .l small{display:block;color:var(--tx3);font-size:12px;margin-top:2px}
 .tg{width:48px;height:28px;border-radius:16px;background:var(--line);position:relative;flex:0 0 auto;transition:background .2s}
@@ -208,6 +212,9 @@ code{background:var(--card);padding:1px 5px;border-radius:5px;font-size:12px;col
 .hero small{color:var(--tx3);font-size:12.5px}
 .hero .btns{display:flex;gap:12px;align-items:center;margin-top:15px}
 .hero .btns button{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;font-size:17px}
+.hero .btns button.baixatudo.ok{color:var(--ac);border-color:var(--ac)}
+.hero .btns button .pct{font-size:12.5px;font-weight:800;letter-spacing:-.3px}
+.plbar button.baixatudo.ok{color:var(--ac);border-color:var(--ac)}
 .hero .btns button.play{width:58px;height:58px;background:linear-gradient(135deg,var(--ac),var(--ac2));border:0;color:#fff;font-size:21px}
 .backb{display:flex;align-items:center;gap:7px;color:var(--tx2);font-size:14px;padding:10px 6px 2px;font-weight:600}
 .backb svg{width:15px;height:15px;transform:rotate(90deg)}
@@ -244,6 +251,15 @@ html.tv main{padding-bottom:150px}
 html.tv .sec.saud{display:none}
 html.tv header{padding-top:12px;padding-bottom:4px}
 html.tv .search{max-width:430px;padding:9px 13px}
+/* no celular, nada de alvo menor que o polegar */
+@media(hover:none){
+  .dl,.more{min-width:44px;min-height:44px}
+  .row{padding:10px 4px}
+  .ibtn{width:44px;height:44px}
+  .plbar button{width:44px;height:44px}
+  .inst .cl{width:36px;height:36px}
+}
+.bar .pbtn{width:46px;height:46px}
 /* na TV o player e os painéis tomam a tela toda, com o conteúdo no meio */
 html.tv .sheet,html.tv .pane{max-width:none;left:0;right:0;margin-left:0;padding-left:19%;padding-right:19%}
 html.tv .acts{max-width:620px;left:50%;margin-left:-310px}
@@ -433,7 +449,7 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
 <div class="pane" id="cfg">
   <div class="shead"><button class="ibtn" id="cfgClose" style="font-size:14px"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><div class="t">configurações</div><div style="width:38px"></div></div>
   <h2>Conectar ao Drive</h2>
-  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 21</b> <span style="color:var(--tx3)">— tela não desloca mais para o lado; música abre o player na TV</span></p>
+  <p class="d">Suas músicas ficam no seu Google Drive. O app só lê a pasta e toca.<br><b style="color:var(--ac)">Versão 22</b> <span style="color:var(--tx3)">— sem silêncio entre faixas, retoma onde parou, baixa álbum inteiro, gestos e convite</span></p>
   <div class="hint" id="diag" style="margin:-14px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px"></div>
 
   <label>ID da pasta do Drive</label>
@@ -447,11 +463,15 @@ svg{width:1em;height:1em;fill:currentColor;display:block;flex:0 0 auto}
   <div style="margin-top:24px">
     <div class="sw"><div class="l">Incluir subpastas<small>Cada subpasta vira um álbum</small></div><div class="tg on" id="tRec"><b></b></div></div>
     <div class="sw"><div class="l">Buscar capas na internet<small>Imagem com o mesmo nome da música na pasta sempre vence. Sem ela: capa embutida no arquivo e, por último, a oficial da internet</small></div><div class="tg on" id="tArt"><b></b></div></div>
+    <div class="sw"><div class="l">Baixar só no Wi-Fi<small>Downloads e o pré-carregamento da próxima faixa esperam o Wi-Fi. Ouvir pelos dados continua liberado</small></div><div class="tg" id="tWifi"><b></b></div></div>
   </div>
+
+  <div class="espaco" id="espaco"></div>
 
   <button class="go" id="cfgSave">Salvar e carregar músicas</button>
   <button class="go alt" id="cfgInst">Instalar na tela de início</button>
   <button class="go alt" id="cfgHelp">Como configurar (passo a passo)</button>
+  <button class="go alt" id="cfgConv">Convidar alguém da família</button>
   <button class="go alt" id="cfgUpd">Procurar atualização do app</button>
   <button class="go alt" id="cfgWipe" style="color:#ff6b6b">Limpar downloads offline</button>
 </div>
@@ -591,6 +611,14 @@ let offline=new Set(store.get('offline',[]));
 let lists=store.get('lists',[]);
 let ritmos=store.get('ritmos',{});
 let tocadas=store.get('tocadas',[]);
+let contagem=store.get('contagem',{});
+/* só baixar e pré-carregar no Wi-Fi, quando a pessoa pedir */
+const soNoWifi=()=>!!cfg.wifi;
+function noWifi(){
+  const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  if(!c||!c.type)return true;               // o navegador não conta: não atrapalha
+  return c.type==='wifi'||c.type==='ethernet';
+}
 const RITMOS=['Funk','Trap','Rap','Sertanejo','Pagode','Samba','MPB','Rock','Pop','Gospel','Eletrônica','Reggae','Anime','Clássica','Internacional'];
 const ritmoDe=t=>ritmos[t.album]||'';
 function salvaRitmos(){store.set('ritmos',ritmos);$('#chips').dataset.n=''}
@@ -617,6 +645,12 @@ function limpaNome(n){
   b=b.replace(/_(?=\s)/g,':');
   b=b.replace(/_/g,' ');
   b=b.replace(LIXO,'');
+  // identificadores de download que sobram no nome do arquivo
+  b=b.replace(/[\(\[]\s*[A-Za-z0-9_-]{11}\s*[\)\]]/g,'');          // id do YouTube
+  b=b.replace(/[\(\[]\s*[0-9a-f]{8,}\s*[\)\]]/gi,'');              // hash
+  b=b.replace(/[\(\[]\s*\d{2,4}\s*kbps?\s*[\)\]]/gi,'');
+  b=b.replace(/\s*[-–_]\s*(?:youtube|yt|ytmp3|savefrom|y2mate|yt1s|320kbps|128kbps)\s*$/gi,'');
+  b=b.replace(/\s*\|\s*(?:youtube|yt|ytmp3|savefrom|y2mate|yt1s)\s*$/gi,'');
   b=b.replace(/\s+(HD|4K|HQ)\s*$/i,'');
   b=b.replace(/\s*\|\s*[A-ZÀ-Ý0-9][A-ZÀ-Ý0-9 .'&]{1,18}$/,'');
   b=b.replace(/[\(\[]\s*[\)\]]/g,'');
@@ -1070,6 +1104,16 @@ function telaInicio(){
     const r=trilho();recentes.forEach(t=>r.appendChild(cardFaixa(t,recentes)));w.appendChild(r);
   }
 
+  // mais tocadas: o que a casa repete
+  const favs=Object.keys(contagem)
+    .filter(id=>contagem[id]>=3)
+    .sort((a,b)=>contagem[b]-contagem[a])
+    .map(id=>by.get(id)).filter(Boolean).slice(0,12);
+  if(favs.length>=4){
+    w.appendChild(secao('Mais tocadas','as que vocês repetem'));
+    const r=trilho();favs.forEach(t=>r.appendChild(cardFaixa(t,favs)));w.appendChild(r);
+  }
+
   // lançamentos
   const novas=lancamentos();
   if(novas.length){
@@ -1173,6 +1217,7 @@ function albumHero(nome,faixas,voltarPara){
   const pb=document.createElement('button');pb.className='play';pb.innerHTML=IC.play;
   pb.onclick=()=>playTrack(faixas[0]);
   b.appendChild(pb);
+  b.appendChild(botaoBaixarTudo(faixas));
   const mo=document.createElement('button');mo.textContent='⋯';
   mo.onclick=()=>sheetMenu(nomeAlbum(nome),[
     ...(curRitmo()?[]:[{icon:IC.star,label:'Definir ritmo'+(ritmos[nome]?' (hoje: '+ritmos[nome]+')':''),fn:()=>defineRitmo(nome)}]),
@@ -1200,6 +1245,8 @@ function plBar(pl,n){
   const pb=document.createElement('button');pb.className='play';pb.innerHTML=IC.play;
   pb.onclick=()=>{const v=visible();if(v.length)playTrack(v[0])};
   b.appendChild(pb);
+  const by=new Map(tracks.map(x=>[x.id,x]));
+  b.appendChild(botaoBaixarTudo(pl.ids.map(id=>by.get(id)).filter(Boolean)));
   const mo=document.createElement('button');mo.textContent='⋯';
   mo.onclick=()=>plMenu(pl);
   b.appendChild(mo);
@@ -1256,16 +1303,56 @@ function plMenu(pl){
     }}
   ]);
 }
+/* botão que baixa um conjunto inteiro e mostra o andamento nele mesmo */
+function botaoBaixarTudo(faixas){
+  const bt=document.createElement('button');bt.className='baixatudo';
+  const pinta=()=>{
+    const faltam=faixas.filter(t=>!offline.has(t.id)).length;
+    bt.classList.toggle('ok',faltam===0);
+    bt.innerHTML=faltam===0?IC.check:IC.down;
+    bt.title=faltam===0?'Tudo offline':'Baixar '+faltam+' para ouvir sem internet';
+    bt.setAttribute('aria-label',bt.title);
+  };
+  pinta();
+  bt.onclick=async()=>{
+    const faltam=faixas.filter(t=>!offline.has(t.id));
+    if(!faltam.length){
+      sheetMenu('Já está tudo no aparelho',[{icon:IC.check,label:'Tirar as '+faixas.length+' do offline',danger:true,
+        fn:()=>{faixas.forEach(t=>undownload(t,null));setTimeout(()=>{pinta();render();pintaEspaco()},300)}}]);
+      return;
+    }
+    await baixarVarias(faltam,bt,pinta);
+  };
+  return bt;
+}
 async function downloadAll(pl){
   const by=new Map(tracks.map(t=>[t.id,t]));
   await baixarVarias(pl.ids.map(id=>by.get(id)).filter(Boolean));
 }
-async function baixarVarias(faixas){
+let baixando=false;
+async function baixarVarias(faixas,bt,pinta){
   const todo=faixas.filter(t=>!offline.has(t.id));
   if(!todo.length){toast('Tudo já está offline');return}
-  toast('Baixando '+todo.length+'…',3000);
-  for(const t of todo)await download(t,null,true);
-  render();toast(todo.length+' música'+(todo.length>1?'s':'')+' disponível offline');
+  if(baixando){toast('Já tem um download em andamento');return}
+  if(soNoWifi()&&!noWifi()){toast('Você pediu para baixar só no Wi-Fi. Conecte ao Wi-Fi ou mude isso nos ajustes.',6000);return}
+  baixando=true;
+  let feitas=0,falhas=0;
+  const mostra=()=>{if(bt)bt.innerHTML='<span class="pct">'+Math.round(feitas/todo.length*100)+'%</span>'};
+  mostra();
+  toast('Baixando '+todo.length+' música'+(todo.length>1?'s':'')+'…',3000);
+  for(const t of todo){
+    if(soNoWifi()&&!noWifi()){toast('Saiu do Wi-Fi — parei o download em '+feitas+' de '+todo.length,6000);break}
+    const antes=offline.size;
+    await download(t,null,true);
+    if(offline.size>antes)feitas++;else falhas++;
+    mostra();
+  }
+  baixando=false;
+  if(pinta)pinta();
+  render();pintaEspaco();
+  if(falhas&&!feitas)toast('Não deu pra baixar. Confira a internet e tente de novo.',6000);
+  else if(falhas)toast(feitas+' baixada'+(feitas>1?'s':'')+', '+falhas+' falhou'+(falhas>1?'ram':'')+' — toque de novo para tentar o resto',7000);
+  else toast(feitas+' música'+(feitas>1?'s':'')+' pronta'+(feitas>1?'s':'')+' para ouvir sem internet');
 }
 
 /* ---------- menu de ações e modal ---------- */
@@ -1315,10 +1402,12 @@ function playTrack(t){
   // na TV, escolher uma musica abre o player inteiro, como no Spotify
   if(document.documentElement.className.indexOf('tv')>-1&&!$('#sheet').classList.contains('up'))open('#sheet');
 }
-function load(){
+function load(retomar){
   const t=cur();if(!t)return;
   delete t._alt;
+  tentativas=0;
   au.src=urlPlay(t);
+  if(retomar>1)au.currentTime=retomar;   // volta para onde a pessoa parou
   vigiaTravamento(t);
   au.play().then(()=>{st.playing=true;paint()}).catch(e=>{st.playing=false;paint();toast('Toque no ▶ para tocar')});
   paint();
@@ -1326,6 +1415,23 @@ function load(){
   store.set('last',t.id);
   tocadas=[t.id].concat(tocadas.filter(x=>x!==t.id)).slice(0,20);
   store.set('tocadas',tocadas);
+  contagem[t.id]=(contagem[t.id]||0)+1;store.set('contagem',contagem);
+  setTimeout(preparaProxima,1500);
+}
+/* ---------- a proxima faixa vai sendo buscada enquanto esta toca ---------- */
+const ad=new Audio();ad.preload='auto';ad.muted=true;ad.volume=0;
+let prontaId=null;
+function preparaProxima(){
+  try{
+    if(!navigator.onLine)return;
+    if(soNoWifi()&&!noWifi())return;
+    const p=st.queue[st.i+1];
+    if(!p||p.id===prontaId)return;
+    if(offline.has(p.id))return;   // já está no aparelho: não gasta pedido nem dado
+    prontaId=p.id;
+    ad.src=urlPlay(p);
+    ad.load();
+  }catch(e){}
 }
 function toggle(){
   if(!cur()){const v=visible();if(v.length)playTrack(v[0]);return}
@@ -1411,8 +1517,33 @@ async function porQueFalhou(t){
     }catch(e2){return 'a internet respondeu, mas o Drive não (tente de novo em instantes)'}
   }
 }
+let tentativas=0,religar=null;
+function retoma(motivo){
+  const t=cur();if(!t||au.paused)return;
+  if(tentativas>=3){toast('A conexão caiu e não voltou. Toque no ▶ para tentar de novo.',6000);return}
+  const onde=au.currentTime||0;
+  tentativas++;
+  const espera=[1200,3000,6000][tentativas-1];
+  clearTimeout(religar);
+  religar=setTimeout(()=>{
+    if(!cur()||cur().id!==t.id||au.paused)return;
+    if(au.currentTime>onde+0.3){tentativas=0;return}   // destravou sozinho
+    au.src=urlPlay(t);
+    au.currentTime=onde;
+    au.play().catch(()=>{});
+  },espera);
+}
+au.addEventListener('stalled',()=>retoma('stalled'));
+au.addEventListener('waiting',()=>{
+  const t=cur();if(!t)return;
+  clearTimeout(religar);
+  religar=setTimeout(()=>{if(!au.paused&&au.readyState<3)retoma('waiting')},7000);
+});
+au.addEventListener('playing',()=>{tentativas=0;clearTimeout(religar)});
+window.addEventListener('online',()=>{if(cur()&&!au.paused&&au.readyState<3){tentativas=0;retoma('voltou')}});
 au.addEventListener('error',async()=>{
   const t=cur();if(!t)return;
+  if(tentativas<3&&au.currentTime>1){retoma('erro');return}   // caiu no meio: so volta
   toast('Não deu pra tocar "'+t.title+'": '+(await porQueFalhou(t)),7000);
 });
 let vigia=null;
@@ -1434,7 +1565,11 @@ au.addEventListener('timeupdate',()=>{
     $('#barProg').style.width=(d?au.currentTime/d*100:0)+'%';
   }
   $('#tCur').textContent=fmt(au.currentTime);
+  const agora=Date.now();
+  if(agora-salvoEm>5000){salvoEm=agora;const t=cur();
+    if(t&&au.currentTime>3)store.set('onde',{id:t.id,s:Math.floor(au.currentTime)});}
 });
+let salvoEm=0;
 let seeking=false;
 function paintSeek(v){$('#seekFill').style.width=(v/10)+'%'}
 $('#seek').addEventListener('input',()=>{seeking=true;paintSeek($('#seek').value);$('#tCur').textContent=fmt(au.duration*$('#seek').value/1000)});
@@ -1496,6 +1631,8 @@ function openCfg(){
   $('#diag').innerHTML='<b style="color:var(--tx)">'+tracks.length+'</b> música'+(tracks.length===1?'':'s')+' na lista · <b style="color:'+(comImg?'#3ddc84':'#ff6b6b')+'">'+comImg+'</b> com imagem na pasta do Drive'+(comImg?'':'<br>Se você já pôs a imagem lá, toque em ⟳ para reler a pasta.');
   $('#fFolder').value=cfg.folder;$('#fKey').value=cfg.key;
   $('#tRec').classList.toggle('on',!!cfg.rec);$('#tArt').classList.toggle('on',!!cfg.art);
+  $('#tWifi').classList.toggle('on',!!cfg.wifi);
+  pintaEspaco();
   open('#cfg');
 }
 $('#bCfg').onclick=openCfg;
@@ -1504,9 +1641,56 @@ $('#cfgHelp').onclick=()=>open('#help');
 $('#helpClose').onclick=()=>shut('#help');
 $('#tRec').onclick=e=>e.currentTarget.classList.toggle('on');
 $('#tArt').onclick=e=>e.currentTarget.classList.toggle('on');
+$('#tWifi').onclick=e=>e.currentTarget.classList.toggle('on');
+
+/* quanto do aparelho as músicas baixadas estão ocupando */
+function tam(b){
+  if(b<1024)return b+' B';
+  if(b<1048576)return (b/1024).toFixed(0)+' KB';
+  if(b<1073741824)return (b/1048576).toFixed(b<10485760?1:0)+' MB';
+  return (b/1073741824).toFixed(1)+' GB';
+}
+async function pintaEspaco(){
+  const el=$('#espaco');if(!el)return;
+  const n=offline.size;
+  el.innerHTML='<b>'+n+'</b> música'+(n===1?'':'s')+' guardada'+(n===1?'':'s')+' no aparelho';
+  try{
+    if(navigator.storage&&navigator.storage.estimate){
+      const e=await navigator.storage.estimate();
+      const usado=e.usage||0,total=e.quota||0;
+      let txt='<b>'+n+'</b> música'+(n===1?'':'s')+' no aparelho · <b>'+tam(usado)+'</b> ocupado'+(n===1?'':'s');
+      if(total)txt+='<br><span style="color:var(--tx3)">de '+tam(total)+' que o navegador libera</span>'
+        +'<div class="barra"><i style="width:'+Math.min(100,Math.max(1,usado/total*100)).toFixed(1)+'%"></i></div>';
+      el.innerHTML=txt;
+    }
+  }catch(e){}
+}
+
+/* link que já leva a pasta e a chave prontas, para quem abrir no celular */
+function linkConvite(){
+  const dados=btoa(unescape(encodeURIComponent(JSON.stringify({folder:cfg.folder,key:cfg.key}))));
+  return location.origin+location.pathname+'#cfg='+dados;
+}
+$('#cfgConv').onclick=()=>{
+  if(!cfg.folder||!cfg.key){toast('Salve a pasta e a chave primeiro');return}
+  const l=linkConvite();
+  const texto='Entra no TotoMusic: '+l;
+  const fim=()=>toast('Link copiado. Mande no WhatsApp para quem for usar.',6000);
+  if(navigator.share)navigator.share({title:'TotoMusic',text:'Nossas músicas:',url:l}).catch(()=>{copia(l,fim)});
+  else copia(l,fim);
+};
+function copia(txt,ok){
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(ok).catch(()=>caixaDoLink(txt));
+  else caixaDoLink(txt);
+}
+function caixaDoLink(txt){
+  ask('Link de convite','Segure no texto abaixo para copiar e mande para a pessoa.',txt,'Fechar',()=>{});
+}
 $('#cfgSave').onclick=()=>{
   cfg={folder:folderId($('#fFolder').value),key:$('#fKey').value.trim(),
-       rec:$('#tRec').classList.contains('on'),art:$('#tArt').classList.contains('on')};
+       rec:$('#tRec').classList.contains('on'),art:$('#tArt').classList.contains('on'),
+       wifi:$('#tWifi').classList.contains('on')};
   store.set('cfg',cfg);
   if(!cfg.folder||!cfg.key){toast('Preencha a pasta e a chave');return}
   shut('#cfg');sync();
@@ -1846,6 +2030,52 @@ $('#howCopy').onclick=async()=>{
   catch(e){ask('Copie o link','',l,'Fechar',()=>{})}
 };
 
+/* ---------- gestos no celular ---------- */
+(function gestos(){
+  if(document.documentElement.className.indexOf('tv')>-1)return;
+  const sheet=$('#sheet');
+  let y0=0,x0=0,dy=0,dx=0,pegou=false,eixo='';
+
+  // arrastar o player para baixo fecha
+  sheet.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1)return;
+    const alvo=e.target.closest&&e.target.closest('#seek,button,input');
+    if(alvo)return;
+    y0=e.touches[0].clientY;dy=0;pegou=true;
+    sheet.style.transition='none';
+  },{passive:true});
+  sheet.addEventListener('touchmove',e=>{
+    if(!pegou)return;
+    dy=e.touches[0].clientY-y0;
+    if(dy<0)dy=0;
+    sheet.style.transform='translateY('+dy+'px)';
+  },{passive:true});
+  sheet.addEventListener('touchend',()=>{
+    if(!pegou)return;
+    pegou=false;sheet.style.transition='';
+    if(dy>110){sheet.style.transform='';shut('#sheet')}
+    else sheet.style.transform='';
+  });
+
+  // deslizar na barrinha troca de faixa
+  const bar=$('#bar');
+  bar.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1)return;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;dy=0;eixo='';
+  },{passive:true});
+  bar.addEventListener('touchmove',e=>{
+    dx=e.touches[0].clientX-x0;dy=e.touches[0].clientY-y0;
+    if(!eixo&&(Math.abs(dx)>10||Math.abs(dy)>10))eixo=Math.abs(dx)>Math.abs(dy)?'x':'y';
+    if(eixo==='x')bar.style.transform='translateX('+(dx*.35)+'px)';
+  },{passive:true});
+  bar.addEventListener('touchend',()=>{
+    bar.style.transform='';
+    if(eixo==='x'&&Math.abs(dx)>60){dx<0?next():prev()}
+    else if(eixo==='y'&&dy<-50)open('#sheet');
+    eixo='';dx=0;dy=0;
+  });
+})();
+
 /* ---------- boot ---------- */
 (function travaLado(){
   const m=document.querySelector('main');if(!m)return;
@@ -1876,7 +2106,17 @@ if(!instalado())setTimeout(mostraFaixa,900);
 if(tracks.length){
   const last=store.get('last',null);
   const t=tracks.find(x=>x.id===last);
-  if(t){st.queue=tracks.slice();st.i=st.queue.findIndex(x=>x.id===t.id);au.src=url(t);paint();$('#bar').classList.add('up')}
+  if(t){
+    st.queue=tracks.slice();st.i=st.queue.findIndex(x=>x.id===t.id);
+    au.src=url(t);
+    const onde=store.get('onde',null);
+    if(onde&&onde.id===t.id&&onde.s>3){
+      const põe=()=>{try{au.currentTime=onde.s}catch(e){}};
+      au.addEventListener('loadedmetadata',põe,{once:true});
+      $('#tCur').textContent=fmt(onde.s);
+    }
+    paint();$('#bar').classList.add('up');
+  }
 }
 if(!cfg.folder||!cfg.key)openCfg();
 else if(navigator.onLine)sync(true);
